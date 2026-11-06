@@ -56,7 +56,10 @@ const prefix = scheme === 'dark' ? 'D' : 'L';
   await tap('get-plan'); await shot('14-paywall', 1500);
   await page.getByTestId('paywall-close').waitFor({ state: 'visible' });
   await tap('plan-weekly'); await shot('14b-paywall-weekly', 400);
-  await tap('plan-annual'); await tap('trial-toggle'); await shot('14c-paywall-trial', 400);
+  await tap('plan-annual'); await shot('14c-paywall-annual', 400);
+  // App Review 3.1.2: no free-trial control or trial wording on the paywall.
+  if (await page.getByTestId('trial-toggle').count()) throw new Error('Paywall must not show a trial toggle');
+  if (await page.getByText(/free trial|days free/i).count()) throw new Error('Paywall must not mention a free trial');
   await tap('paywall-close'); await page.waitForTimeout(800);
   await tap('result-share'); await shot('15-share', 1200);
   await page.getByRole('button', { name: 'Close', exact: true }).click(); await page.waitForTimeout(800);
