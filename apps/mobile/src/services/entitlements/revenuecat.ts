@@ -1,8 +1,6 @@
 import { Platform } from 'react-native';
 import Purchases, {
-  INTRO_ELIGIBILITY_STATUS,
   LOG_LEVEL,
-  OFFER_PAYMENT_MODE,
   PURCHASES_ERROR_CODE,
   RECURRENCE_MODE,
   type CustomerInfo,
@@ -41,31 +39,6 @@ function toOptionPackage(plan: 'annual' | 'weekly', option: SubscriptionOption):
   const price = option.fullPricePhase?.price;
   if (!price) throw new Error(`RevenueCat ${plan} subscription option is missing its recurring price`);
   return { plan, priceString: price.formatted, price: price.amountMicros / 1_000_000, currencyCode: price.currencyCode, ref: option };
-}
-
-function isSevenDayFreeTrial(option: SubscriptionOption): boolean {
-  const [free, recurring] = option.pricingPhases;
-  const sevenDays = free?.billingPeriod.unit === 'DAY' && free.billingPeriod.value === 7;
-  const oneWeek = free?.billingPeriod.unit === 'WEEK' && free.billingPeriod.value === 1;
-  return Boolean(
-    !option.isPrepaid && option.pricingPhases.length === 2 && free && free.price.amountMicros === 0 &&
-    free.offerPaymentMode === OFFER_PAYMENT_MODE.FREE_TRIAL && free.recurrenceMode === RECURRENCE_MODE.FINITE_RECURRING &&
-    free.billingCycleCount === 1 && (sevenDays || oneWeek) && recurring &&
-    recurring.recurrenceMode === RECURRENCE_MODE.INFINITE_RECURRING && recurring.billingCycleCount === null &&
-    recurring.price.amountMicros > 0 && recurring.billingPeriod.unit === 'YEAR' && recurring.billingPeriod.value === 1 &&
-    option.fullPricePhase?.price.amountMicros === recurring.price.amountMicros &&
-    option.fullPricePhase.billingPeriod.unit === recurring.billingPeriod.unit &&
-    option.fullPricePhase.billingPeriod.value === recurring.billingPeriod.value,
-  );
-}
-
-function isSevenDayIOSFreeTrial(pkg: PurchasesPackage): boolean {
-  const intro = pkg.product.introPrice;
-  const sevenDays = intro?.periodUnit === 'DAY' && intro.periodNumberOfUnits === 7;
-  const oneWeek = intro?.periodUnit === 'WEEK' && intro.periodNumberOfUnits === 1;
-  return Boolean(
-    pkg.product.subscriptionPeriod === 'P1Y' && intro && intro.price === 0 && (sevenDays || oneWeek) && intro.cycles === 1,
-  );
 }
 
 function hasAndroidBillingPeriod(option: SubscriptionOption, period: 'annual' | 'weekly'): boolean {
@@ -120,44 +93,25 @@ export function createRevenueCatService(apiKey: string): EntitlementService {
           throw new Error('Offering is missing a valid annual or weekly Google Play base plan');
         }
 
-        // Google returns available subscription options. Only show a trial when the tagged option
-        // itself contains an exact seven-day, zero-price phase and annual recurring phase.
-        const trialOption = annual.product.subscriptionOptions?.find(
-          (option) => option.tags.includes(AppConfig.playTrialOfferTag) && isSevenDayFreeTrial(option),
-        );
+        // Base plans only: no free trial is sold (App Review 3.1.2).
         return {
           annual: toOptionPackage('annual', annualBase),
-          annualTrial: trialOption ? toOptionPackage('annual', trialOption) : null,
           weekly: toOptionPackage('weekly', weeklyBase),
           isExample: false,
         };
       }
 
       if (!hasIOSBillingPeriod(annual, 'annual') || annual.product.introPrice || !hasIOSBillingPeriod(weekly, 'weekly') || weekly.product.introPrice) {
-        throw new Error('Offering does not match the disclosed App Store plan periods or opt-out terms');
+        throw new Error('Offering does not match the disclosed App Store plan periods (no introductory offers)');
       }
 
-      // iOS eligibility is best-effort. Unknown and ineligible are shown as regular pricing.
-      const annualTrial = Platform.OS === 'ios' ? byId(AppConfig.packages.annualTrial) : null;
-      let eligibleTrial: PurchasesPackage | null = null;
-      if (annualTrial && isSevenDayIOSFreeTrial(annualTrial)) {
-        try {
-          const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility([annualTrial.product.identifier]);
-          if (eligibility[annualTrial.product.identifier]?.status === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE) {
-            eligibleTrial = annualTrial;
-          }
-        } catch {
-          // Eligibility errors fail closed for trial disclosure while keeping regular pricing available.
-        }
-      }
       return {
         annual: toPackage('annual', annual),
-        annualTrial: eligibleTrial ? toPackage('annual', eligibleTrial) : null,
         weekly: toPackage('weekly', weekly),
         isExample: false,
       };
     },
-    async purchase(plan, { trial }) {
+    async purchase(plan) {
       let androidProductChange: StoreProductChangeInfo | undefined;
       if (Platform.OS === 'android' && plan === 'annual') {
         const customerInfo = await Purchases.getCustomerInfo();
@@ -177,24 +131,11 @@ export function createRevenueCatService(apiKey: string): EntitlementService {
       }
       const offering = await this.getOffering();
       try {
-        let info: CustomerInfo;
-        if (plan === 'annual' && trial) {
-          const selected = offering.annualTrial;
-          if (!selected) throw new Error('The exact eligible seven-day trial is no longer available');
-          if (Platform.OS === 'android') {
-            info = (await Purchases.purchaseSubscriptionOption(selected.ref as SubscriptionOption, androidProductChange)).customerInfo;
-          } else {
-            info = (await Purchases.purchasePackage(selected.ref as PurchasesPackage)).customerInfo;
-          }
-        } else {
-          const selected = plan === 'annual' ? offering.annual : offering.weekly;
-          if (Platform.OS === 'android') {
-            // Never hand Google the package default: it can select an introductory offer implicitly.
-            info = (await Purchases.purchaseSubscriptionOption(selected.ref as SubscriptionOption, androidProductChange)).customerInfo;
-          } else {
-            info = (await Purchases.purchasePackage(selected.ref as PurchasesPackage)).customerInfo;
-          }
-        }
+        const selected = plan === 'annual' ? offering.annual : offering.weekly;
+        // Android: never hand Google the package default, which can select an introductory offer implicitly.
+        const info: CustomerInfo = Platform.OS === 'android'
+          ? (await Purchases.purchaseSubscriptionOption(selected.ref as SubscriptionOption, androidProductChange)).customerInfo
+          : (await Purchases.purchasePackage(selected.ref as PurchasesPackage)).customerInfo;
         return { status: 'purchased', entitlement: toStatus(info) };
       } catch (e) {
         const err = e as { userCancelled?: boolean | null; code?: string };

@@ -54,7 +54,7 @@ cd apps/mobile && npx drizzle-kit generate     # after any schema change
   children).
   - The billed amount is always the most prominent price.
   - "Save N%" is computed from the real store prices.
-  - The only trial is an opt-in 7-day trial on Annual, off by default.
+  - **No free trial** (App Review 3.1.2 rejected the opt-in trial toggle, Nov 2026). Never add a trial toggle or a trial offer back without the owner.
   - The X is top-right and visible from the first frame.
   - Never add countdowns, "people joined today" counts, decoy plans, fake testimonials or confetti.
   - Prices come from RevenueCat only; the mock service is for dev and web.
@@ -108,7 +108,7 @@ cd apps/mobile && npx drizzle-kit generate     # after any schema change
      (`L-19`) and Family (`L-21`).
    - Fix any console errors along the way.
 2. **Mobile unit tests** (jest-expo + @testing-library/react-native). Cover:
-   - the `savePercent` and price/CTA/terms text for annual, weekly and trial;
+   - the `savePercent` and price/CTA/terms text for annual and weekly;
    - the ChoiceList double-tap lock;
    - MeasureField: switching units keeps full precision (152 cm → ft/in → 152);
    - the parents "Don't know" rule (only one parent may be unknown);
@@ -139,8 +139,8 @@ cd apps/mobile && npx drizzle-kit generate     # after any schema change
    - `PLAY_DECLARATIONS.md`: draft answers for Target audience 13+ and 18+, Health apps, Data safety,
      Ads (none) and Advertising ID (none).
    - `MANUAL_CHECKLIST.md`, for the owner:
-     - store products and prices (`app.pro.weekly`, `app.family.annual`, `app.family.annual.trial`;
-       Play `pro_weekly`, and `family_annual` with offer `trial-7d` tagged `optin-trial`);
+     - store products and prices (`app.pro.weekly`, `app.family.annual`; Play `pro_weekly` and
+       `family_annual` base plans, no trial offer);
      - RevenueCat project, entitlements `pro` and `multi_child`, offering `default`;
      - privacy and terms URLs;
      - real consented testimonials;

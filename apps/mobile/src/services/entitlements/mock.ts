@@ -30,7 +30,6 @@ export function createMockEntitlementService(): EntitlementService {
 
   const offering: Offering = {
     annual: { plan: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD', ref: 'annual' },
-    annualTrial: { plan: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD', ref: 'annual_trial' },
     weekly: { plan: 'weekly', priceString: '$4.99', price: 4.99, currencyCode: 'USD', ref: 'weekly' },
     isExample: true,
   };
@@ -44,16 +43,16 @@ export function createMockEntitlementService(): EntitlementService {
     async getOffering() {
       return offering;
     },
-    async purchase(plan: PlanId, { trial }) {
+    async purchase(plan: PlanId) {
       await new Promise((r) => setTimeout(r, 900));
       const today = toIsoDate(new Date());
       const next: EntitlementStatus = {
         isPro: true,
         multiChild: plan === 'annual',
         plan,
-        isTrial: plan === 'annual' && trial,
+        isTrial: false,
         willRenew: true,
-        expiresAt: addDays(today, plan === 'weekly' ? 7 : trial ? 7 : 365),
+        expiresAt: addDays(today, plan === 'weekly' ? 7 : 365),
         hadPro: true,
         managementURL: null,
       };

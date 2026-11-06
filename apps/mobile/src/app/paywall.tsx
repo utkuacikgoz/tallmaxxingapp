@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppConfig } from '@/config/app-config';
@@ -106,7 +106,6 @@ export default function Paywall() {
   const [offering, setOffering] = useState<Offering | null>(null);
   const [failed, setFailed] = useState(false);
   const [plan, setPlan] = useState<PlanId>('annual');
-  const [trial, setTrial] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(
@@ -126,38 +125,31 @@ export default function Paywall() {
 
   const annual = offering?.annual;
   const weekly = offering?.weekly;
-  const trialAvailable = plan === 'annual' && !!offering?.annualTrial;
-  const trialOn = trialAvailable && trial;
-  const billedAnnual = trialOn ? offering?.annualTrial : annual;
-  const save = billedAnnual && weekly && billedAnnual.currencyCode === weekly.currencyCode
-    ? savePercent(billedAnnual.price, weekly.price) : null;
-  const perWeek = billedAnnual ? formatMoney(billedAnnual.price / 52, billedAnnual.currencyCode) : '';
+  const save = annual && weekly && annual.currencyCode === weekly.currencyCode
+    ? savePercent(annual.price, weekly.price) : null;
+  const perWeek = annual ? formatMoney(annual.price / 52, annual.currencyCode) : '';
 
   const cta = !offering
     ? t('paywall.loading')
-    : trialOn
-      ? t('paywall.ctaTrial')
-      : plan === 'annual'
-        ? t('paywall.ctaAnnual', { price: annual?.priceString })
-        : t('paywall.ctaWeekly', { price: weekly?.priceString });
+    : plan === 'annual'
+      ? t('paywall.ctaAnnual', { price: annual?.priceString })
+      : t('paywall.ctaWeekly', { price: weekly?.priceString });
   const terms = !offering
     ? ''
-    : trialOn
-      ? t('paywall.termsTrial', { price: billedAnnual?.priceString })
-      : plan === 'annual'
-        ? t('paywall.termsAnnual', { price: annual?.priceString })
-        : t('paywall.termsWeekly', { price: weekly?.priceString });
+    : plan === 'annual'
+      ? t('paywall.termsAnnual', { price: annual?.priceString })
+      : t('paywall.termsWeekly', { price: weekly?.priceString });
 
   const buy = async () => {
     if (!offering || busy) return;
     setBusy(true);
-    analytics.track('plan_selected', { product: plan, trial: trialOn });
+    analytics.track('plan_selected', { product: plan });
     try {
-      const res = await entitlements.purchase(plan, { trial: trialOn });
+      const res = await entitlements.purchase(plan);
       if (res.status === 'purchased') {
         useEntitlementStore.getState().set(res.entitlement);
         haptics.success();
-        analytics.track('purchase_completed', { product: plan, trial: trialOn });
+        analytics.track('purchase_completed', { product: plan });
         router.replace('/success');
       } else if (res.status === 'pending') {
         Alert.alert(t('paywall.pendingTitle'), t('paywall.pendingBody'));
@@ -189,7 +181,7 @@ export default function Paywall() {
 
   const askParent = () => {
     void Share.share({
-      message: t('paywall.askParentMessage', { price: plan === 'weekly' ? `${weekly?.priceString ?? ''}${t('paywall.perWeek')}` : `${billedAnnual?.priceString ?? ''}${t('paywall.perYear')}`, url: AppConfig.websiteUrl }),
+      message: t('paywall.askParentMessage', { price: plan === 'weekly' ? `${weekly?.priceString ?? ''}${t('paywall.perWeek')}` : `${annual?.priceString ?? ''}${t('paywall.perYear')}`, url: AppConfig.websiteUrl }),
     });
   };
 
@@ -282,7 +274,7 @@ export default function Paywall() {
                 title={t('paywall.annual')}
                 badge={save != null ? t('paywall.badge', { pct: save }) : null}
                 sub={t('paywall.annualSub', { perWeek })}
-                price={billedAnnual?.priceString ?? ''}
+                price={annual?.priceString ?? ''}
                 per={t('paywall.perYear')}
                 onPress={() => {
                   haptics.light();
@@ -302,26 +294,6 @@ export default function Paywall() {
                   setPlan('weekly');
                 }}
               />
-              {trialAvailable ? (
-                <View style={[styles.trialRow, { backgroundColor: c.card }]}>
-                  <Text variant="body" style={{ flex: 1 }}>
-                    {t('paywall.trial')}
-                  </Text>
-                  <Switch
-                    style={styles.switch}
-                    testID="trial-toggle"
-                    value={trial}
-                    onValueChange={(v) => {
-                      haptics.light();
-                      setTrial(v);
-                      analytics.track('trial_toggled', { on: v });
-                    }}
-                    trackColor={{ true: c.tint, false: Platform.OS === 'ios' ? undefined : c.fill }}
-                    ios_backgroundColor={c.fill}
-                    accessibilityLabel={t('paywall.trialA11y')}
-                  />
-                </View>
-              ) : null}
               {offering.isExample ? (
                 <Text variant="footnote" color="label2" align="center">
                   {t('paywall.examplePrices')}
@@ -391,9 +363,6 @@ const styles = StyleSheet.create({
   priceCol: { alignItems: 'flex-end', maxWidth: '45%' },
   priceColStacked: { alignItems: 'flex-start', maxWidth: '100%' },
   price: { fontSize: 22, fontWeight: '700' },
-  trialRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderRadius: radius.list, borderCurve: 'continuous' },
-  // The native iOS Switch defaults to alignSelf:flex-start; keep it centered with wrapped labels.
-  switch: { alignSelf: 'center', flexShrink: 0 },
   incHeader: { marginTop: 26, marginBottom: 7, paddingHorizontal: 16 },
   incCard: { borderRadius: radius.list, borderCurve: 'continuous', overflow: 'hidden' },
   incRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 52 },

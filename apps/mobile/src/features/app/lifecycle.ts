@@ -36,7 +36,7 @@ async function refreshReminderState() {
   if (status.isPro && status.isTrial && status.expiresAt) {
     try {
       const offering = await entitlements.getOffering();
-      trial = { endsAt: status.expiresAt, price: (offering.annualTrial ?? offering.annual).priceString };
+      trial = { endsAt: status.expiresAt, price: offering.annual.priceString };
     } catch {
       // Keep the cached real store price for this same trial while offline.
     }

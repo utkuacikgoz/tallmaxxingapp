@@ -1,8 +1,15 @@
 # Decisions
 
+## No free trial (2026-11-06)
+- App Review rejected the build under Guideline 3.1.2: the purchase screen's toggle to add or remove a free trial was judged confusing. The owner chose to drop the trial entirely rather than make it part of the Annual offer.
+- The paywall now sells exactly two plans, Annual and Weekly, each billed from the day of purchase. There's no toggle, and no trial wording in the purchase flow or on the website pricing page.
+- The billing service buys only the `$rc_annual` / `$rc_weekly` packages (Android: explicit base plans). It never offers or buys `annual_trial` or a tagged Play trial offer, even if one is still configured. iOS refuses an offering whose annual or weekly product carries an introductory offer, so a trial can't slip back in through store configuration.
+- The trial-ending reminder code is kept and only fires if a store reports `periodType === TRIAL`. That no longer happens from our purchase flow.
+- Guideline 2.3.7: store screenshots must not mention prices or "free" (including captions such as "free estimate"). Prices belong in the description, not screenshots.
+
 ## Switch row alignment (2026-10-19)
 - The installed React Native iOS Switch applies alignSelf:flex-start internally. Explicitly center it within its row rather than adding a vertical transform or fixed offset. Apply the same correction to shared rows so wrapped labels and accessibility sizes remain aligned.
-- Subscription review uses the owner's genuine, unedited full-size paywall capture. Reviewer notes distinguish the default annual view, weekly selection and opt-in trial; do not present an off toggle as an active trial or replace store prices with generated content.
+- Subscription review uses the owner's genuine, unedited full-size paywall capture. (Superseded for the trial: see "No free trial". Re-capture the paywall without the toggle.)
 
 ## Website typography matches Psst (2026-10-19)
 - The owner requested typography similar to psstapp.fun. Reuse its licensed self-hosted Inter Tight family and heavy headline hierarchy, with readable supporting text. Preserve TallSoon's established colors, approved short copy and arrow-free rectangular controls.

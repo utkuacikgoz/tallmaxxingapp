@@ -14,6 +14,6 @@ test('a missing store configuration cannot grant Pro or offer a simulated purcha
   const service = createUnavailableEntitlementService(true);
   expect(await service.getStatus()).toMatchObject({ isPro: false, hadPro: true });
   await expect(service.getOffering()).rejects.toThrow();
-  await expect(service.purchase('annual', { trial: true })).rejects.toThrow();
+  await expect(service.purchase('annual')).rejects.toThrow();
   await expect(service.restore()).rejects.toThrow();
 });

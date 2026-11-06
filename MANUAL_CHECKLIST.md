@@ -16,8 +16,15 @@ Items below need access to the product owner's store, Expo, domain, or review ac
 - [x] Uploaded version `1.0.0 (5)` in workflow run `39152983063`; Apple finished processing it. This build includes the redesigned estimate explanation screen.
 - [x] Owner approved all five campaign screenshots; uploaded in order for both iPhone display sizes, with all ten assets reporting COMPLETE.
 - [x] Owner reported a successful sandbox purchase on 2026-10-19. This is owner confirmation, not an automated transaction test.
-- [ ] Complete remaining native billing tests: restore, cancellation, renewal, trial eligibility and subscription edge cases.
-- [x] Uploaded the genuine full-size paywall capture for Weekly, Annual and Annual Trial; all three review assets are COMPLETE. Product-specific reviewer notes explain plan selection and the opt-in trial. All three subscriptions are READY_TO_SUBMIT; no review submission was made.
+- [ ] **App Review rejection (2026-11-06), fix before resubmitting:**
+  - [ ] Ship a new build from `main` (the trial toggle is removed).
+  - [ ] In App Store Connect, remove `app.family.annual.trial` from this submission (or delete it if it was never approved), so only Weekly and Annual are submitted.
+  - [ ] In RevenueCat, remove the `annual_trial` package from the `default` offering.
+  - [ ] Replace the subscription review screenshot on Weekly and Annual with a new paywall capture from the new build (no toggle), and update the review notes to drop the trial wording.
+  - [ ] Guideline 2.3.7: replace every store screenshot that shows a price or the word "free", including the caption of campaign screenshot 1 ("free estimate") and any screen showing the paywall or "free preview". Check both iPhone sizes.
+  - [ ] Reply in Resolution Center: the trial toggle and the trial were removed, and screenshots no longer reference price.
+- [ ] Complete remaining native billing tests: restore, cancellation, renewal and subscription edge cases.
+- [x] Uploaded the genuine full-size paywall capture for Weekly, Annual and Annual Trial; all three review assets are COMPLETE. (Superseded 2026-11-06: re-capture without the trial toggle.) All three subscriptions are READY_TO_SUBMIT; no review submission was made.
 
 The TestFlight binary, five approved listing screenshots and three genuine subscription review images are available. Complete the remaining native billing checks and owner submission steps before App Store review.
 
@@ -33,13 +40,13 @@ The TestFlight binary, five approved listing screenshots and three genuine subsc
 - [x] Create the RevenueCat project, production iOS app record, and Apple credential connections. Verified record: project `40ce0c3d`, app `app5829101f0b`, iOS bundle `com.belevate.tallsoon`; both Apple credentials are valid.
 - [ ] Connect and verify the Android app in RevenueCat; its package remains `app.tallsoon`.
 - [x] Keep RevenueCat private keys in RevenueCat. TestFlight uses TallSoon's public iOS SDK key stored in GitHub Actions.
-- [x] Configure RevenueCat entitlements `pro` and `multi_child`, plus the `default` offering with weekly, annual, and optional annual-trial packages.
-- [x] Create iOS products `app.pro.weekly`, `app.family.annual`, and `app.family.annual.trial` in the `TallSoon Pro` subscription group; set their intended price/availability and the opt-in seven-day annual trial. See `docs/TESTFLIGHT_SETUP.md` for verified details.
+- [x] Configure RevenueCat entitlements `pro` and `multi_child`, plus the `default` offering with weekly and annual packages (remove `annual_trial`).
+- [x] Create iOS products `app.pro.weekly`, `app.family.annual`, and `app.family.annual.trial` in the `TallSoon Pro` subscription group; set their intended price/availability. (The trial product is no longer sold: remove it from submission.) See `docs/TESTFLIGHT_SETUP.md` for verified details.
 - [ ] Verify localized prices and eligibility with the App Store sandbox before release.
-- [ ] Create Play subscriptions `pro_weekly` and `family_annual`; configure the 7-day trial as an offer on `family_annual` with the `optin-trial` tag.
+- [ ] Create Play subscriptions `pro_weekly` and `family_annual`; base plans only, no trial offer.
 - [x] Set the U.S. starting prices to $4.99/week and $39.99/year for annual plans, with availability configured for all 175 App Store regions; ensure the actual price shown is supplied by the store through RevenueCat.
 - [ ] Verify that Play offers have exactly one seven-day free phase followed by annual renewal, and that normal weekly/annual base plans have no introductory phases. Confirm Weekly-to-Annual replacement cancels the old plan and charges according to the native confirmation.
-- [ ] Verify paywall packages, trial opt-in behavior, purchase, restore, manage subscription, cancellation, and the two-day trial reminder using store sandbox/test tracks.
+- [ ] Verify paywall packages, purchase, restore, manage subscription, cancellation using store sandbox/test tracks.
 - [ ] Complete App Store sandbox tester setup and validate purchase/restore flows. Keep account credentials in App Store Connect, never in this repository.
 - [ ] Set up a Google Play license tester and validate purchase/restore flows.
 

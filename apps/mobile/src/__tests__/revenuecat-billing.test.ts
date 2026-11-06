@@ -115,7 +115,7 @@ function setCurrent(annual: PurchasesPackage, weekly = storePackage('$rc_weekly'
   });
 }
 
-describe('RevenueCat trial offer safety', () => {
+describe('RevenueCat billing (no free trial is sold)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setPlatform('ios');
@@ -125,149 +125,57 @@ describe('RevenueCat trial offer safety', () => {
     Purchases.purchaseSubscriptionOption.mockResolvedValue({ customerInfo: { entitlements: { active: {}, all: {} }, managementURL: null } });
   });
 
-  it('shows the iOS annual trial only after positive eligibility and exact free 7-day annual terms', async () => {
-    setCurrent(storePackage('$rc_annual'));
-    const service = createRevenueCatService('test-key');
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: { priceString: '$39.99' } });
-    expect(Purchases.checkTrialOrIntroductoryPriceEligibility).toHaveBeenCalledWith(['family_annual_trial']);
-
-    for (const eligibility of [ineligible, unknown]) {
-      Purchases.checkTrialOrIntroductoryPriceEligibility.mockResolvedValueOnce({ family_annual_trial: eligibility });
-      await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-    }
-
-    Purchases.checkTrialOrIntroductoryPriceEligibility.mockRejectedValueOnce(new Error('eligibility unavailable'));
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-
-    const weeklyTrial = storePackage('annual_trial', {
-      introPrice: { price: 0, priceString: 'Free', cycles: 1, period: 'P1W', periodUnit: 'WEEK', periodNumberOfUnits: 1 },
-    });
-    Purchases.getOfferings.mockResolvedValue({ current: { annual: storePackage('$rc_annual'), weekly: storePackage('$rc_weekly'), availablePackages: [weeklyTrial] } });
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: { ref: weeklyTrial } });
-
-    setCurrent(storePackage('$rc_annual'));
-    const malformedTrial = storePackage('annual_trial', {
-      introPrice: { price: 0, priceString: 'Free', cycles: 1, period: 'P14D', periodUnit: 'DAY', periodNumberOfUnits: 14 },
-    });
-    Purchases.getOfferings.mockResolvedValue({ current: { annual: storePackage('$rc_annual'), weekly: storePackage('$rc_weekly'), availablePackages: [malformedTrial] } });
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-  });
-
-  it('hides Android trials without the exact tagged zero-price seven-day option', async () => {
-    setPlatform('android');
-    const base = option('annual', { isBasePlan: true });
-    const noTag = option('trial', {
-      tags: [],
-      freePhase: { billingPeriod: { unit: 'DAY', value: 7, iso8601: 'P7D' }, recurrenceMode: 2, billingCycleCount: 1, price: { formatted: 'Free', amountMicros: 0, currencyCode: 'USD' }, offerPaymentMode: 'FREE_TRIAL' },
-    });
-    const annual = storePackage('$rc_annual', { subscriptionOptions: [base, noTag] });
-    setCurrent(annual, storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
-    const service = createRevenueCatService('test-key');
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-
-    const wrongDuration = option('trial', {
-      tags: ['optin-trial'],
-      freePhase: { billingPeriod: { unit: 'DAY', value: 1, iso8601: 'P1D' }, recurrenceMode: 2, billingCycleCount: 1, price: { formatted: 'Free', amountMicros: 0, currencyCode: 'USD' }, offerPaymentMode: 'FREE_TRIAL' },
-    });
-    setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base, wrongDuration] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-
-    const oneWeek = option('trial', {
-      tags: ['optin-trial'],
-      freePhase: { billingPeriod: { unit: 'WEEK', value: 1, iso8601: 'P1W' }, recurrenceMode: 2, billingCycleCount: 1, price: { formatted: 'Free', amountMicros: 0, currencyCode: 'USD' }, offerPaymentMode: 'FREE_TRIAL' },
-    });
-    setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base, oneWeek] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: { ref: oneWeek } });
-
-    const twoFreeCycles = { ...oneWeek.freePhase!, billingCycleCount: 2 };
-    const repeatedTrial = option('trial', {
-      tags: ['optin-trial'],
-      freePhase: twoFreeCycles,
-      pricingPhases: [twoFreeCycles, oneWeek.fullPricePhase],
-    });
-    setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base, repeatedTrial] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-
-    const introDiscount = {
-      billingPeriod: { unit: 'YEAR', value: 1, iso8601: 'P1Y' },
-      recurrenceMode: 2,
-      billingCycleCount: 1,
-      price: { formatted: '$19.99', amountMicros: 19_990_000, currencyCode: 'USD' },
-      offerPaymentMode: 'DISCOUNTED_RECURRING_PAYMENT',
-    };
-    const withExtraIntro = option('trial', {
-      tags: ['optin-trial'],
-      freePhase: oneWeek.freePhase,
-      pricingPhases: [oneWeek.freePhase, introDiscount, oneWeek.fullPricePhase],
-    });
-    setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base, withExtraIntro] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
-    await expect(service.getOffering()).resolves.toMatchObject({ annualTrial: null });
-  });
-
-  it('uses the tagged Android trial option and its recurring price, never the package default', async () => {
-    setPlatform('android');
-    const base = option('annual', { isBasePlan: true, fullPricePhase: { ...option('annual').fullPricePhase!, price: { formatted: '€39,99', amountMicros: 39_990_000, currencyCode: 'EUR' } } });
-    const trial = option('annual:optin-trial', {
-      tags: ['optin-trial'],
-      freePhase: { billingPeriod: { unit: 'DAY', value: 7, iso8601: 'P7D' }, recurrenceMode: 2, billingCycleCount: 1, price: { formatted: 'Free', amountMicros: 0, currencyCode: 'EUR' }, offerPaymentMode: 'FREE_TRIAL' },
-      fullPricePhase: { ...option('annual').fullPricePhase!, price: { formatted: '€42,99', amountMicros: 42_990_000, currencyCode: 'EUR' } },
-    });
-    const weekly = storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] });
-    setCurrent(storePackage('$rc_annual', { price: 0, priceString: 'Free', subscriptionOptions: [base, trial] }), weekly);
+  it('never offers or buys a trial on iOS, even when a trial package exists in the offering', async () => {
+    const regular = storePackage('$rc_annual');
+    const weekly = storePackage('$rc_weekly');
+    const trialPackage = storePackage('annual_trial');
+    Purchases.getOfferings.mockResolvedValue({ current: { annual: regular, weekly, availablePackages: [regular, weekly, trialPackage] } });
     const service = createRevenueCatService('test-key');
     const offering = await service.getOffering();
-    expect(offering.annual.priceString).toBe('€39,99');
-    expect(offering.annualTrial).toMatchObject({ priceString: '€42,99', price: 42.99, currencyCode: 'EUR' });
-
-    await service.purchase('annual', { trial: true });
-    expect(Purchases.purchaseSubscriptionOption).toHaveBeenCalledWith(trial, undefined);
-    expect(Purchases.purchasePackage).not.toHaveBeenCalled();
+    expect(offering).not.toHaveProperty('annualTrial');
+    expect(Purchases.checkTrialOrIntroductoryPriceEligibility).not.toHaveBeenCalled();
+    await service.purchase('annual');
+    expect(Purchases.purchasePackage).toHaveBeenCalledWith(regular);
+    expect(Purchases.purchasePackage).not.toHaveBeenCalledWith(trialPackage);
   });
 
-  it('purchases the exact eligible iOS annual trial package', async () => {
-    const regular = storePackage('$rc_annual');
-    const trial = storePackage('annual_trial');
-    const weekly = storePackage('$rc_weekly');
-    Purchases.getOfferings.mockResolvedValue({ current: { annual: regular, weekly, availablePackages: [regular, weekly, trial] } });
+  it('never buys a tagged Android trial option; purchases the annual base plan', async () => {
+    setPlatform('android');
+    const base = option('annual', { isBasePlan: true });
+    const trial = option('annual:optin-trial', {
+      tags: ['optin-trial'],
+      freePhase: { billingPeriod: { unit: 'DAY', value: 7, iso8601: 'P7D' }, recurrenceMode: 2, billingCycleCount: 1, price: { formatted: 'Free', amountMicros: 0, currencyCode: 'USD' }, offerPaymentMode: 'FREE_TRIAL' },
+    });
+    setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base, trial] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
     const service = createRevenueCatService('test-key');
-    await service.purchase('annual', { trial: true });
-    expect(Purchases.purchasePackage).toHaveBeenCalledWith(trial);
-    expect(Purchases.purchaseSubscriptionOption).not.toHaveBeenCalled();
+    expect(await service.getOffering()).not.toHaveProperty('annualTrial');
+    await service.purchase('annual');
+    expect(Purchases.purchaseSubscriptionOption).toHaveBeenCalledWith(base, undefined);
+    expect(Purchases.purchaseSubscriptionOption).not.toHaveBeenCalledWith(trial, expect.anything());
   });
 
-  it('rechecks iOS eligibility at purchase and throws instead of falling back to base price', async () => {
-    setCurrent(storePackage('$rc_annual'));
-    Purchases.checkTrialOrIntroductoryPriceEligibility
-      .mockResolvedValueOnce({ family_annual_trial: eligible })
-      .mockResolvedValueOnce({ family_annual_trial: ineligible });
-    const service = createRevenueCatService('test-key');
-    await service.getOffering();
-    await expect(service.purchase('annual', { trial: true })).rejects.toThrow(/trial is no longer available/);
-    expect(Purchases.purchasePackage).not.toHaveBeenCalled();
-  });
-
-  it('purchases only the explicit Android base plan when trial is off and fails if it is missing', async () => {
+  it('purchases only the explicit Android base plan and fails if it is missing', async () => {
     setPlatform('android');
     const base = option('annual', { isBasePlan: true });
     setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
     const service = createRevenueCatService('test-key');
-    await service.purchase('annual', { trial: false });
+    await service.purchase('annual');
     expect(Purchases.purchaseSubscriptionOption).toHaveBeenCalledWith(base, undefined);
     expect(Purchases.purchasePackage).not.toHaveBeenCalled();
 
     setCurrent(storePackage('$rc_annual', { subscriptionOptions: [] }));
-    await expect(service.purchase('annual', { trial: false })).rejects.toThrow(/valid annual or weekly Google Play base plan/);
+    await expect(service.purchase('annual')).rejects.toThrow(/valid annual or weekly Google Play base plan/);
     expect(Purchases.purchasePackage).not.toHaveBeenCalled();
   });
 
-  it('fails closed when regular plan periods or opt-out intro terms do not match disclosure', async () => {
+  it('fails closed when plan periods do not match disclosure or a product carries an intro offer', async () => {
     const service = createRevenueCatService('test-key');
     setPlatform('ios');
     setCurrent(storePackage('$rc_annual', { subscriptionPeriod: 'P6M' }));
-    await expect(service.getOffering()).rejects.toThrow(/plan periods or opt-out terms/);
+    await expect(service.getOffering()).rejects.toThrow(/plan periods/);
 
     setCurrent(storePackage('$rc_annual', { introPrice: { price: 0, priceString: 'Free', cycles: 1, period: 'P7D', periodUnit: 'DAY', periodNumberOfUnits: 7 } }));
-    await expect(service.getOffering()).rejects.toThrow(/plan periods or opt-out terms/);
+    await expect(service.getOffering()).rejects.toThrow(/plan periods/);
 
     setPlatform('android');
     const annualBase = option('annual', { isBasePlan: true });
@@ -287,7 +195,7 @@ describe('RevenueCat trial offer safety', () => {
     const base = option('annual', { isBasePlan: true });
     setCurrent(storePackage('$rc_annual', { subscriptionOptions: [base] }), storePackage('$rc_weekly', { subscriptionOptions: [option('weekly', { isBasePlan: true })] }));
     const service = createRevenueCatService('test-key');
-    await service.purchase('annual', { trial: false });
+    await service.purchase('annual');
     expect(Purchases.purchaseSubscriptionOption).toHaveBeenCalledWith(base, {
       oldProductIdentifier: 'pro_weekly:weekly',
       replacementMode: 'WITHOUT_PRORATION',
@@ -295,7 +203,7 @@ describe('RevenueCat trial offer safety', () => {
 
     const qualified = { ...entitlement, productPlanIdentifier: 'pro_weekly:weekly' };
     Purchases.getCustomerInfo.mockResolvedValue({ entitlements: { active: { pro: qualified }, all: { pro: qualified } }, managementURL: null });
-    await service.purchase('annual', { trial: false });
+    await service.purchase('annual');
     expect(Purchases.purchaseSubscriptionOption).toHaveBeenLastCalledWith(base, {
       oldProductIdentifier: 'pro_weekly:weekly',
       replacementMode: 'WITHOUT_PRORATION',
@@ -303,7 +211,7 @@ describe('RevenueCat trial offer safety', () => {
 
     const storeQualified = { ...entitlement, productIdentifier: 'pro_weekly:weekly' };
     Purchases.getCustomerInfo.mockResolvedValue({ entitlements: { active: { pro: storeQualified }, all: { pro: storeQualified } }, managementURL: null });
-    await service.purchase('annual', { trial: false });
+    await service.purchase('annual');
     expect(Purchases.purchaseSubscriptionOption).toHaveBeenLastCalledWith(base, {
       oldProductIdentifier: 'pro_weekly:weekly',
       replacementMode: 'WITHOUT_PRORATION',
@@ -311,7 +219,7 @@ describe('RevenueCat trial offer safety', () => {
 
     const missingPlan = { ...entitlement, productPlanIdentifier: null };
     Purchases.getCustomerInfo.mockResolvedValue({ entitlements: { active: { pro: missingPlan }, all: { pro: missingPlan } }, managementURL: null });
-    await expect(service.purchase('annual', { trial: false })).rejects.toThrow(/active subscription plan/);
+    await expect(service.purchase('annual')).rejects.toThrow(/active subscription plan/);
     expect(Purchases.purchaseSubscriptionOption).toHaveBeenCalledTimes(3);
   });
 });

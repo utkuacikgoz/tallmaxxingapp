@@ -21,11 +21,8 @@ export const AppConfig = {
   /** RevenueCat entitlement identifiers (brief §5.6). */
   entitlements: { pro: 'pro', multiChild: 'multi_child' },
   /** RevenueCat package identifiers in the `default` offering. */
-  packages: { weekly: '$rc_weekly', annual: '$rc_annual', annualTrial: 'annual_trial' },
-  /** Play subscription offer tag for the opt-in trial. */
-  playTrialOfferTag: 'optin-trial',
-  trialDays: 7,
-  /** Days before the trial converts when we send the reminder. */
+  packages: { weekly: '$rc_weekly', annual: '$rc_annual' },
+  /** No free trial is sold (App Review 3.1.2). If a store-granted trial ever exists, remind this many days before it converts. */
   trialReminderDaysBefore: 2,
   /** Result variant A/B (brief §11.5). 'honest' is the default; 'soft' auto-presents the paywall once. */
   defaultResultVariant: 'honest' as 'honest' | 'soft',

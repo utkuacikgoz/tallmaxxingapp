@@ -12,8 +12,6 @@ export interface PlanPackage {
 
 export interface Offering {
   annual: PlanPackage;
-  /** Same annual price with the opt-in 7-day trial (iOS: separate product; Play: tagged offer). */
-  annualTrial: PlanPackage | null;
   weekly: PlanPackage;
   /** True when prices are placeholders (mock / no store). Shown as "Example prices". */
   isExample: boolean;
@@ -38,7 +36,7 @@ export interface EntitlementService {
   configure(): Promise<void>;
   getStatus(): Promise<EntitlementStatus>;
   getOffering(): Promise<Offering>;
-  purchase(plan: PlanId, opts: { trial: boolean }): Promise<PurchaseResult>;
+  purchase(plan: PlanId): Promise<PurchaseResult>;
   restore(): Promise<EntitlementStatus>;
   onChange(cb: (s: EntitlementStatus) => void): () => void;
   manageSubscriptions(): Promise<void>;

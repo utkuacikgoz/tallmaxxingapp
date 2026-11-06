@@ -12,7 +12,6 @@ export type AnalyticsEvent =
   | 'method_sheet_opened'
   | 'paywall_shown'
   | 'plan_selected'
-  | 'trial_toggled'
   | 'purchase_completed'
   | 'paywall_closed'
   | 'restore_tapped'

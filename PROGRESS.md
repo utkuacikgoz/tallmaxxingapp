@@ -3,6 +3,10 @@
 The source of truth for what is done and what comes next. Update it with every commit.
 The product spec is `docs/BRIEF.md`; the approved prototype screenshots are in `docs/prototype/`.
 
+## 2026-11-06 · App Review rejection (3.1.2, 2.3.7)
+- Removed the free-trial toggle and the trial itself (owner's choice). The paywall sells Annual and Weekly only, the billing service never offers or buys a trial package or offer, and tests assert there's no trial control or wording. All mobile tests and the typecheck pass.
+- Store actions for the owner are listed at the top of `MANUAL_CHECKLIST.md`: new build, remove the trial product and package, re-capture the paywall review image, and replace screenshots that mention price or "free".
+
 ## How to resume (for a new session)
 
 1. Read `AGENTS.md` (agent brief), this file, then `DECISIONS.md`.

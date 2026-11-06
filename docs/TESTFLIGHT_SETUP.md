@@ -92,6 +92,8 @@ EAS remains available for optional cloud development/preview/production builds. 
 
 The TallSoon RevenueCat catalog is configured as follows (verified 2026-10-18):
 
+> **2026-11-06:** App Review rejected the opt-in trial toggle (Guideline 3.1.2). The app no longer sells a trial. `app.family.annual.trial` and the `annual_trial` package are unused: remove them from the submission and the offering. Notes below describing the trial are historical.
+
 | App Store product | Duration | Offer | RevenueCat entitlements |
 | --- | --- | --- | --- |
 | `app.pro.weekly` | 1 week | None | `pro` |

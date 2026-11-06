@@ -58,7 +58,6 @@ import { entitlements, savePercent, type Offering } from '@/services/entitlement
 
 const offer: Offering = {
   annual: { plan: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD', ref: 'annual' },
-  annualTrial: { plan: 'annual', priceString: '$39.99', price: 39.99, currencyCode: 'USD', ref: 'trial' },
   weekly: { plan: 'weekly', priceString: '$4.99', price: 4.99, currencyCode: 'USD', ref: 'weekly' },
   isExample: false,
 };
@@ -73,8 +72,6 @@ describe('paywall purchase disclosure', () => {
       await ui.findByTestId('plan-annual');
       expect(ui.getAllByTestId('paywall-cta')).toHaveLength(1);
       expect(ui.getAllByTestId('paywall-terms')).toHaveLength(1);
-      await fireEvent(ui.getByTestId('trial-toggle'), 'valueChange', true);
-      expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start 7-Day Free Trial');
       await fireEvent.press(ui.getByTestId('plan-weekly'));
       expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start My Growth Plan · $4.99/week');
       expect(ui.getByTestId('paywall-terms').props.children).toContain('Billed $4.99 every week.');
@@ -96,51 +93,36 @@ describe('paywall purchase disclosure', () => {
     expect(await ui.findByText(/Save 84%/)).toBeTruthy();
     expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start My Growth Plan · $39.99/year');
     expect(ui.getByTestId('paywall-terms').props.children).toContain('Billed $39.99 per year. Renews every year until you cancel.');
-    expect(ui.getByTestId('trial-toggle').props.value).toBe(false);
   });
 
-  it('uses weekly price and renewal terms after selecting weekly; trial is annual-only', async () => {
+  it('uses weekly price and renewal terms after selecting weekly', async () => {
     const ui = await render(<Paywall />);
     await ui.findByTestId('plan-weekly');
     await fireEvent.press(ui.getByTestId('plan-weekly'));
     expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start My Growth Plan · $4.99/week');
     expect(ui.getByTestId('paywall-terms').props.children).toContain('Billed $4.99 every week. Renews every week until you cancel.');
-    expect(ui.queryByTestId('trial-toggle')).toBeNull();
   });
 
-  it('shows trial CTA and conversion terms only when the annual trial is available and opted in', async () => {
-    const ui = await render(<Paywall />);
-    await ui.findByTestId('trial-toggle');
-    await fireEvent(ui.getByTestId('trial-toggle'), 'valueChange', true);
-    expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start 7-Day Free Trial');
-    expect(ui.getByTestId('paywall-terms').props.children).toContain('Free for 7 days, then $39.99 per year.');
-    expect(ui.getByTestId('paywall-terms').props.children).toContain('Cancel at least 24 hours before the trial ends');
-  });
-
-  it('does not offer a trial when the store package has no trial eligibility', async () => {
-    jest.spyOn(entitlements, 'getOffering').mockResolvedValue({ ...offer, annualTrial: null });
+  it('sells no free trial: no trial control and no trial wording anywhere (App Review 3.1.2)', async () => {
     const ui = await render(<Paywall />);
     await ui.findByTestId('plan-annual');
     expect(ui.queryByTestId('trial-toggle')).toBeNull();
+    expect(ui.queryByText(/trial|days free/i)).toBeNull();
     expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start My Growth Plan · $39.99/year');
   });
 
   it('uses the store localized prices and hides savings when plan currencies differ', async () => {
     const euroOffer: Offering = {
       annual: { ...offer.annual, priceString: '€35,99', price: 35.99, currencyCode: 'EUR' },
-      annualTrial: { ...offer.annualTrial!, priceString: '€42,99', price: 42.99, currencyCode: 'EUR' },
       weekly: { ...offer.weekly, priceString: '€4,49', price: 4.49, currencyCode: 'EUR' },
       isExample: false,
     };
     jest.spyOn(entitlements, 'getOffering').mockResolvedValue(euroOffer);
     const ui = await render(<Paywall />);
-    await ui.findByTestId('trial-toggle');
+    await ui.findByTestId('plan-annual');
     expect(ui.getByTestId('paywall-cta').props.accessibilityLabel).toBe('Start My Growth Plan · €35,99/year');
     expect(ui.getByTestId('paywall-terms').props.children).toContain('Billed €35,99 per year.');
     expect(ui.getByTestId('plan-annual').props.accessibilityLabel).toContain('€35,99/year');
-
-    await fireEvent(ui.getByTestId('trial-toggle'), 'valueChange', true);
-    expect(ui.getByTestId('paywall-terms').props.children).toContain('Free for 7 days, then €42,99 per year.');
 
     jest.spyOn(entitlements, 'getOffering').mockResolvedValue({ ...euroOffer, weekly: { ...euroOffer.weekly, currencyCode: 'USD' } });
     const mismatched = await render(<Paywall />);
