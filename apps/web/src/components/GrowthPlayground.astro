@@ -1,0 +1,244 @@
+---
+import { cdcStature } from '@tallsoon/reference';
+import { createReference, valueFromLms } from '@tallsoon/engine';
+import { copy } from '../lib/copy';
+import { APP_STORE_URL } from '../lib/links';
+
+// Everything the chart needs is computed here at build time, so the browser only runs a little math.
+const c = copy.landing;
+const ref = createReference('cdc', 'CDC', cdcStature, 240);
+const AGE_MIN = 2;
+const AGE_MAX = 20;
+const STEP = 0.25;
+const ages: number[] = [];
+for (let a = AGE_MIN; a <= AGE_MAX + 1e-9; a += STEP) ages.push(Math.round(a * 100) / 100);
+const lmsFor = (sex: 'female' | 'male') =>
+  ages.map((a) => {
+    const lms = ref.lmsAt(sex, Math.min(a * 12, ref.maxMonths));
+    if (!lms) throw new Error(`CDC reference has no row at ${a} y`);
+    return [a, +lms.L.toFixed(5), +lms.M.toFixed(4), +lms.S.toFixed(6)];
+  });
+const data = { female: lmsFor('female'), male: lmsFor('male') };
+
+// Chart geometry (SVG units).
+const W = 640;
+const H = 400;
+const PAD = { l: 52, r: 22, t: 40, b: 40 };
+const Y_MIN = 80;
+const Y_MAX = 200;
+const x = (age: number) => PAD.l + ((age - AGE_MIN) / (AGE_MAX - AGE_MIN)) * (W - PAD.l - PAD.r);
+const y = (cm: number) => PAD.t + (1 - (cm - Y_MIN) / (Y_MAX - Y_MIN)) * (H - PAD.t - PAD.b);
+const Z = [-1.880794, -1.281552, -0.67449, 0, 0.67449, 1.281552, 1.880794];
+const curves = (sex: 'female' | 'male') =>
+  Z.map((z) =>
+    data[sex]
+      .map(([a, L, M, S], i) => `${i ? 'L' : 'M'}${x(a as number).toFixed(1)} ${y(valueFromLms(z, { L: L as number, M: M as number, S: S as number })).toFixed(1)}`)
+      .join(''),
+  );
+const paths = { female: curves('female'), male: curves('male') };
+const xTicks = [2, 5, 10, 15, 20];
+const geometry = { W, H, PAD, Y_MIN, Y_MAX, AGE_MIN, AGE_MAX };
+const clientCopy = { range: c.playRange, percentile: c.playPercentile };
+---
+<section class="playground landing-wrap" id="try-it" aria-labelledby="playground-title">
+  <div class="playground-copy" data-reveal>
+    <p class="landing-eyebrow">{c.playEyebrow}</p>
+    <h2 id="playground-title">{c.playTitle}</h2>
+    <p>{c.playBody}</p>
+  </div>
+
+  <div class="playground-card" data-reveal data-playground data-lms={JSON.stringify(data)} data-geo={JSON.stringify(geometry)} data-copy={JSON.stringify(clientCopy)}>
+    <div class="playground-controls">
+      <div class="play-toggles">
+        <div class="play-segmented" role="radiogroup" aria-label={c.playSex}>
+          <label><input type="radio" name="play-sex" value="female" checked /><span>{c.playGirl}</span></label>
+          <label><input type="radio" name="play-sex" value="male" /><span>{c.playBoy}</span></label>
+        </div>
+        <div class="play-segmented play-units" role="radiogroup" aria-label={c.playUnits}>
+          <label><input type="radio" name="play-unit" value="ftin" checked /><span>ft/in</span></label>
+          <label><input type="radio" name="play-unit" value="cm" /><span>cm</span></label>
+        </div>
+      </div>
+      <label class="play-slider">
+        <span class="play-slider-head"><span>{c.playMother}</span><output data-out="mother">5′ 4″</output></span>
+        <input type="range" name="mother" min="145" max="185" step="0.5" value="163" />
+      </label>
+      <label class="play-slider">
+        <span class="play-slider-head"><span>{c.playFather}</span><output data-out="father">5′ 10″</output></span>
+        <input type="range" name="father" min="158" max="203" step="0.5" value="178" />
+      </label>
+      <div class="play-result" aria-live="polite" aria-atomic="true">
+        <p class="play-result-label">{c.playTarget}</p>
+        <p class="play-result-value" data-out="target">5′ 4″</p>
+        <p class="play-result-range" data-out="range"></p>
+        <p class="play-result-pct" data-out="pct"></p>
+      </div>
+    </div>
+
+    <figure class="playground-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={c.playChartLabel}>
+        <defs>
+          <linearGradient id="play-band" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#7fae7a" stop-opacity=".05" />
+            <stop offset="1" stop-color="#7fae7a" stop-opacity=".42" />
+          </linearGradient>
+        </defs>
+        <g class="play-grid" data-ygrid></g>
+        <g class="play-xaxis">
+          {xTicks.map((t, i) => <text x={x(t)} y={H - 8} text-anchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}>{i === 0 ? `${c.playAge} ${t}` : t}</text>)}
+        </g>
+        {(['female', 'male'] as const).map((sex) => (
+          <g class="play-curves" data-curves={sex} display={sex === 'male' ? 'none' : undefined}>
+            {paths[sex].map((d, i) => <path d={d} class:list={['play-curve', i === 3 && 'play-curve-mid']} />)}
+          </g>
+        ))}
+        <path class="play-band" data-band d="" />
+        <path class="play-target" data-target d="" />
+        <g class="play-end" data-end>
+          <circle r="16" class="play-end-halo" />
+          <circle r="6.5" class="play-end-dot" />
+          <text class="play-end-label" x="-14" y="-18" text-anchor="end" data-endlabel></text>
+        </g>
+      </svg>
+      <figcaption>{c.playNote}</figcaption>
+    </figure>
+    <a class="landing-button play-cta" href={APP_STORE_URL} data-store-link>{c.playCta}</a>
+  </div>
+</section>
+
+<script>
+  type Row = [number, number, number, number];
+  const root = document.querySelector<HTMLElement>('[data-playground]');
+  if (root) {
+    const lms = JSON.parse(root.dataset.lms!) as Record<'female' | 'male', Row[]>;
+    const geo = JSON.parse(root.dataset.geo!) as { W: number; H: number; PAD: { l: number; r: number; t: number; b: number }; Y_MIN: number; Y_MAX: number; AGE_MIN: number; AGE_MAX: number };
+    const text = JSON.parse(root.dataset.copy!) as { range: string; percentile: string };
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const x = (age: number) => geo.PAD.l + ((age - geo.AGE_MIN) / (geo.AGE_MAX - geo.AGE_MIN)) * (geo.W - geo.PAD.l - geo.PAD.r);
+    const y = (cm: number) => geo.PAD.t + (1 - (cm - geo.Y_MIN) / (geo.Y_MAX - geo.Y_MIN)) * (geo.H - geo.PAD.t - geo.PAD.b);
+    const value = (z: number, L: number, M: number, S: number) => (L === 0 ? M * Math.exp(S * z) : M * Math.pow(1 + L * S * z, 1 / L));
+    const zOf = (v: number, L: number, M: number, S: number) => (L === 0 ? Math.log(v / M) / S : (Math.pow(v / M, L) - 1) / (L * S));
+    // Abramowitz–Stegun 7.1.26 approximation of the normal CDF; plenty for a rounded percentile.
+    const cdf = (z: number) => {
+      const t = 1 / (1 + 0.3275911 * (Math.abs(z) / Math.SQRT2));
+      const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(z * z) / 2);
+      return z >= 0 ? (1 + e) / 2 : (1 - e) / 2;
+    };
+    const ordinal = (n: number) => {
+      const s = n % 100;
+      if (s >= 11 && s <= 13) return `${n}th`;
+      return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+    };
+
+    let unit: 'ftin' | 'cm' = 'ftin';
+    let sex: 'female' | 'male' = 'female';
+    const fmt = (cm: number) => {
+      if (unit === 'cm') return `${Math.round(cm)} cm`;
+      const total = Math.round(cm / 2.54);
+      return `${Math.floor(total / 12)}′ ${total % 12}″`;
+    };
+
+    const yGrid = $('[data-ygrid]');
+    const drawGrid = () => {
+      const ticks: Array<[number, string]> = [];
+      if (unit === 'cm') for (let v = 100; v <= 200; v += 20) ticks.push([v, String(v)]);
+      else for (let ft = 3; ft <= 6; ft += 1) ticks.push([ft * 30.48, `${ft}′`]);
+      yGrid.innerHTML = ticks
+        .map(([v, label]) => `<line x1="${geo.PAD.l}" x2="${geo.W - geo.PAD.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${geo.PAD.l - 12}" y="${(y(v) + 6).toFixed(1)}" text-anchor="end">${label}</text>`)
+        .join('');
+    };
+
+    const band = $<SVGPathElement>('[data-band]');
+    const target = $<SVGPathElement>('[data-target]');
+    const end = $<SVGGElement>('[data-end]');
+    const endLabel = $<SVGTextElement>('[data-endlabel]');
+    const out = (k: string) => $<HTMLElement>(`[data-out="${k}"]`);
+    const mother = $<HTMLInputElement>('input[name="mother"]');
+    const father = $<HTMLInputElement>('input[name="father"]');
+
+    // Displayed values ease toward the goal so the curve glides instead of jumping.
+    const shown = { t: 0, lo: 0, hi: 0, cm: 0 };
+    const goal = { t: 0, lo: 0, hi: 0, cm: 0 };
+    let frame = 0;
+    let first = true;
+
+    const pathFor = (z: number) => lms[sex].map(([a, L, M, S], i) => `${i ? 'L' : 'M'}${x(a).toFixed(1)} ${y(value(z, L, M, S)).toFixed(1)}`).join('');
+    const render = () => {
+      const rows = lms[sex];
+      target.setAttribute('d', pathFor(shown.t));
+      const upper = rows.map(([a, L, M, S], i) => `${i ? 'L' : 'M'}${x(a).toFixed(1)} ${y(value(shown.hi, L, M, S)).toFixed(1)}`).join('');
+      const lower = [...rows].reverse().map(([a, L, M, S]) => `L${x(a).toFixed(1)} ${y(value(shown.lo, L, M, S)).toFixed(1)}`).join('');
+      band.setAttribute('d', `${upper}${lower}Z`);
+      const [a, L, M, S] = rows[rows.length - 1]!;
+      end.setAttribute('transform', `translate(${x(a).toFixed(1)} ${y(value(shown.t, L, M, S)).toFixed(1)})`);
+      out('target').textContent = fmt(shown.cm);
+      endLabel.textContent = fmt(shown.cm);
+    };
+    const tick = () => {
+      let moving = false;
+      for (const k of ['t', 'lo', 'hi', 'cm'] as const) {
+        const d = goal[k] - shown[k];
+        if (Math.abs(d) > (k === 'cm' ? 0.02 : 0.0005)) {
+          shown[k] += d * 0.2;
+          moving = true;
+        } else shown[k] = goal[k];
+      }
+      render();
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+
+    const update = () => {
+      const m = Number(mother.value);
+      const f = Number(father.value);
+      out('mother').textContent = fmt(m);
+      out('father').textContent = fmt(f);
+      // Mid-parental height (Tanner 1970): (father + mother ± 13) / 2, about ±8.5 cm.
+      const cm = (f + m + (sex === 'male' ? 13 : -13)) / 2;
+      const [, L, M, S] = lms[sex][lms[sex].length - 1]!;
+      goal.cm = cm;
+      goal.t = zOf(cm, L, M, S);
+      goal.lo = zOf(cm - 8.5, L, M, S);
+      goal.hi = zOf(cm + 8.5, L, M, S);
+      out('range').textContent = text.range.replace('{{low}}', fmt(cm - 8.5)).replace('{{high}}', fmt(cm + 8.5));
+      const p = Math.min(99, Math.max(1, Math.round(cdf(goal.t) * 100)));
+      out('pct').textContent = text.percentile.replace('{{p}}', ordinal(p));
+      if (first || reduceMotion) {
+        Object.assign(shown, goal);
+        first = false;
+        render();
+      } else if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    const paintTrack = (input: HTMLInputElement) => {
+      const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+      input.style.setProperty('--fill', `${pct}%`);
+    };
+    for (const input of [mother, father]) {
+      paintTrack(input);
+      input.addEventListener('input', () => {
+        paintTrack(input);
+        update();
+      });
+    }
+    root.querySelectorAll<HTMLInputElement>('input[name="play-sex"]').forEach((r) =>
+      r.addEventListener('change', () => {
+        sex = r.value as 'female' | 'male';
+        root.querySelectorAll<SVGGElement>('[data-curves]').forEach((g) => g.setAttribute('display', g.dataset.curves === sex ? 'inline' : 'none'));
+        update();
+      }),
+    );
+    root.querySelectorAll<HTMLInputElement>('input[name="play-unit"]').forEach((r) =>
+      r.addEventListener('change', () => {
+        unit = r.value as 'ftin' | 'cm';
+        drawGrid();
+        update();
+        out('target').textContent = fmt(goal.cm);
+      }),
+    );
+
+    drawGrid();
+    update();
+  }
+</script>

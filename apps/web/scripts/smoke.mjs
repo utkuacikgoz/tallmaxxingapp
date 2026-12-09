@@ -63,7 +63,16 @@ try {
 
   await page.goto(`${origin}/`);
   const schemaTypes = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((node) => JSON.parse(node.textContent ?? '{}')['@type']));
-  assert.deepEqual(schemaTypes, ['WebApplication', 'FAQPage']);
+  assert.deepEqual(schemaTypes, ['WebApplication', 'MobileApplication', 'FAQPage']);
+  const storeLinks = await page.locator('a[data-store-link]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  assert.ok(storeLinks.length >= 3 && storeLinks.every((href) => href === 'https://apps.apple.com/us/app/tallsoon/id6824177611'), 'App Store links should point at the TallSoon listing');
+  assert.equal(await page.locator('#get-the-app h2').innerText(), 'Get TallSoon.');
+  // Playground: mother 163, father 195, boy → (163 + 195 + 13) / 2 = 185.5 cm.
+  await page.locator('#try-it input[name="father"]').fill('195');
+  await page.locator('#try-it .play-segmented').first().locator('label').nth(1).click();
+  await page.locator('#try-it .play-units label').nth(1).click();
+  await page.waitForFunction(() => document.querySelector('#try-it [data-out="target"]')?.textContent === '186 cm', null, { timeout: 5000 });
+  assert.equal(await page.locator('#try-it [data-out="range"]').innerText(), 'Likely range 177 cm to 194 cm');
   const settleImages = async () => {
     await page.evaluate(() => new Promise((resolveFrame) => requestAnimationFrame(() => requestAnimationFrame(resolveFrame))));
     await page.locator('img').evaluateAll((images) => Promise.all(images.map((image) => {

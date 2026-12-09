@@ -3,6 +3,7 @@ import Analytics from '@vercel/analytics/astro';
 import { Image, getImage } from 'astro:assets';
 import { copy } from '../lib/copy';
 import icon from '../assets/icon.png';
+import { APP_STORE_URL } from '../lib/links';
 import '../styles/global.css';
 
 interface Props {
@@ -59,7 +60,7 @@ const favicon = await getImage({ src: icon, width: 48, height: 48, format: 'png'
         <a href="/method">{c.navMethod}</a>
         <a href="/support">{copy.navSupport}</a>
       </nav>
-      <a class="header-cta" href="/height-predictor">{c.navCalculator}</a>
+      <a class="header-cta" href={APP_STORE_URL} data-store-link>{c.navGetApp}</a>
     </header>
     <main id="main"><slot /></main>
     <footer class="site-footer">
@@ -73,6 +74,7 @@ const favicon = await getImage({ src: icon, width: 48, height: 48, format: 'png'
           <a class="footer-email" href={`mailto:${c.footerEmail}`}>{c.footerEmail}</a>
         </div>
         <nav aria-label={copy.menu}>
+          <a href="/height-predictor">{c.navCalculator}</a>
           <a href="/privacy">{copy.privacyLink}</a>
           <a href="/terms">{copy.termsLink}</a>
           <a href="/health-disclaimer">{c.footerDisclaimer}</a>

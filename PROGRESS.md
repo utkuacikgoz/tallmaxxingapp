@@ -51,6 +51,14 @@ The product spec is `docs/BRIEF.md`; the approved prototype screenshots are in `
 
 ## Completed waves
 
+### Launch website update · 2026-12-09
+- TallSoon is live on the App Store (https://apps.apple.com/us/app/tallsoon/id6824177611). The site now links to it everywhere: hero, header, final section, pricing page and the Safari Smart App Banner.
+- "Coming soon" wording replaced. Android is described as coming soon. Pricing shows US prices without "Proposed".
+- Removed the hero eyebrow, the "An estimate, never a guarantee." caveat and the "Actual app screens" note.
+- New interactive section (`GrowthPlayground.astro`): parent-height sliders, girl/boy and ft/in/cm toggles, and a live mid-parental target range drawn on CDC 2000 curves. The LMS rows are precomputed at build time, so the browser runs only a few lines of math.
+- Scroll reveals, a pointer tilt on the hero phone, and hover motion on buttons and screens. All of it is off under Reduce Motion.
+- Smoke test checks the App Store links and the playground math (163 / 195 cm, boy → 186 cm, 177–194 cm).
+
 ### Reminder reliability, control alignment and release verification · 2026-10-19
 - Corrected the iOS Switch's inherited top alignment in both the paywall trial row and shared list rows. Added vertical padding and a label/control gap to the trial row so multiline labels can grow while the switch remains centered.
 - Paywall prices stack and its actions scroll with content at accessibility text sizes or short window heights. Welcome actions also scroll with content at expanded text sizes, avoiding a legal footer that takes over the viewport. Shared button labels wrap fully; large-text settings switch rows put the control below the full-width label. Native iOS dark checks verified the default trial row and maximum-text annual/weekly cards, trial, complete purchase CTA/price, renewal terms and footer links. This is layout verification with development prices, not another billing test.

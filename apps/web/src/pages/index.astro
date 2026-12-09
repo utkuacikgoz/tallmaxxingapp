@@ -8,6 +8,8 @@ import today from '../assets/app-today.png';
 import family from '../assets/app-family.png';
 import parent from '../assets/parent-height.png';
 import icon from '../assets/icon.png';
+import GrowthPlayground from '../components/GrowthPlayground.astro';
+import { APP_STORE_ID, APP_STORE_URL } from '../lib/links';
 
 const c = copy.landing;
 const appScreens = [growth, today, family];
@@ -22,6 +24,15 @@ const webApplication = {
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
+const mobileApplication = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: copy.brand,
+  operatingSystem: 'iOS',
+  applicationCategory: 'HealthApplication',
+  url: APP_STORE_URL,
+  description: c.description,
+};
 const faqPage = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -31,16 +42,17 @@ const faqPage = {
 <SiteLayout title={c.pageTitle} description={c.description} landing>
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(webApplication)}></script>
+    <script type="application/ld+json" set:html={JSON.stringify(mobileApplication)}></script>
     <script type="application/ld+json" set:html={JSON.stringify(faqPage)}></script>
+    <meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} />
   </Fragment>
 
   <section class="landing-hero landing-wrap">
     <div class="hero-words">
-      <p class="landing-eyebrow">{c.eyebrow}</p>
       <h1>{c.titleStart}<br /><span>{c.titleEnd}</span></h1>
       <p class="hero-introduction">{c.introduction}</p>
       <div class="hero-actions">
-        <a class="landing-button" href="#coming-soon">{c.comingSoon}</a>
+        <a class="landing-button" href={APP_STORE_URL} data-store-link>{c.appStoreCta}</a>
         <span class="platform-note">{c.availability}</span>
       </div>
       <a class="landing-text-link hero-calculator" href="/height-predictor">{c.heroSecondary}</a>
@@ -48,8 +60,8 @@ const faqPage = {
     <figure class="hero-product">
       <div class="product-stage">
         <div class="stage-orbit" aria-hidden="true"></div>
-        <div class="growth-ruler" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="phone phone-hero">
+        <div class="growth-ruler" aria-hidden="true"><i style="--i:300"></i><i style="--i:340"></i><i style="--i:380"></i><i style="--i:420"></i><i style="--i:460"></i><i style="--i:500"></i><i style="--i:540"></i><i style="--i:580"></i><i style="--i:620"></i><i style="--i:660"></i><i style="--i:700"></i><i style="--i:740"></i><i style="--i:780"></i><i style="--i:820"></i><i style="--i:860"></i></div>
+        <div class="phone phone-hero" data-tilt>
           <Image src={result} alt={c.resultAlt} width={340} widths={[340, 680]} sizes="(max-width: 600px) 260px, 300px" format="webp" quality={90} loading="eager" fetchpriority="high" />
         </div>
         <span class="stage-spark" aria-hidden="true">✳</span>
@@ -58,53 +70,97 @@ const faqPage = {
   </section>
 
   <section class="parent-story landing-wrap">
-    <div class="story-photo"><Image src={parent} alt={c.photoAlt} width={640} widths={[400, 640, 960]} sizes="(max-width: 760px) 100vw, 45vw" format="webp" quality={85} loading="lazy" /></div>
-    <div class="story-copy">
+    <div class="story-photo" data-reveal><Image src={parent} alt={c.photoAlt} width={640} widths={[400, 640, 960]} sizes="(max-width: 760px) 100vw, 45vw" format="webp" quality={85} loading="lazy" /></div>
+    <div class="story-copy" data-reveal>
       <h2>{c.storyTitle}</h2>
       <p>{c.storyBody}</p>
     </div>
   </section>
 
   <section class="methods-section landing-wrap">
-    <div class="methods-copy">
+    <div class="methods-copy" data-reveal>
       <h2>{c.methodTitle}</h2>
       <p>{c.methodBody}</p>
       <a class="landing-text-link" href="/method">{c.methodLink}</a>
     </div>
-    <div class="method-list">
+    <div class="method-list" data-reveal>
       {c.methodNames.map((name) => <a href="/method"><h3>{name}</h3></a>)}
-      <p>{c.methodCaveat}</p>
     </div>
   </section>
 
+  <GrowthPlayground />
+
   <section class="app-section" id="the-app">
     <div class="landing-wrap">
-      <div class="app-intro">
+      <div class="app-intro" data-reveal>
         <div><p class="landing-eyebrow">{c.appEyebrow}</p><h2>{c.appTitle}</h2></div>
         <p>{c.appBody}</p>
       </div>
       <div class="app-screens">
-        {c.screens.map((screen, index) => <figure class={`screen-feature screen-feature-${index}`}>
+        {c.screens.map((screen, index) => <figure class={`screen-feature screen-feature-${index}`} data-reveal style={`--delay:${index * 90}ms`}>
           <div class="screen-stage"><div class="phone"><Image src={appScreens[index]} alt={screen.alt} width={300} widths={[300, 600]} sizes="(max-width: 760px) 250px, (max-width: 1000px) 24vw, 280px" format="webp" quality={90} loading="lazy" /></div></div>
           <figcaption><h3>{screen.title}</h3><p>{screen.body}</p></figcaption>
         </figure>)}
       </div>
-      <p class="sample-note">{c.sampleNote}</p>
     </div>
   </section>
 
   <section class="landing-faq landing-wrap">
     <div><h2>{c.faqTitle}</h2></div>
-    <div class="faq-questions">
+    <div class="faq-questions" data-reveal>
       {c.faq.map(({ q, a }) => <details><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}
     </div>
   </section>
 
-  <section class="coming-soon landing-wrap" id="coming-soon" aria-labelledby="coming-soon-title">
+  <section class="coming-soon landing-wrap" id="get-the-app" aria-labelledby="get-the-app-title" data-reveal>
     <div class="launch-mark"><Image src={icon} alt="" width={64} height={64} format="webp" /></div>
-    <h2 id="coming-soon-title">{c.launchTitle}</h2>
+    <h2 id="get-the-app-title">{c.launchTitle}</h2>
     <p class="launch-copy">{c.launchBody}</p>
+    <a class="landing-button launch-button" href={APP_STORE_URL} data-store-link>{c.appStoreCta}</a>
     <p class="launch-availability">{c.launchAvailability}</p>
     <a class="landing-text-link" href="/height-predictor">{c.launchLink}</a>
   </section>
 </SiteLayout>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('js');
+
+  // Reveal sections as they scroll into view.
+  const revealed = document.querySelectorAll<HTMLElement>('[data-reveal]');
+  if (reduceMotion || !('IntersectionObserver' in window)) revealed.forEach((el) => el.classList.add('is-in'));
+  else {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        }
+      }),
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
+    );
+    revealed.forEach((el) => io.observe(el));
+  }
+
+  // The hero phone leans toward the pointer (mouse and trackpad only).
+  const phone = document.querySelector<HTMLElement>('[data-tilt]');
+  const stage = phone?.closest<HTMLElement>('.hero-product');
+  if (phone && stage && !reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let raf = 0;
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        phone.style.setProperty('--rx', `${(-py * 10).toFixed(2)}deg`);
+        phone.style.setProperty('--ry', `${(px * 14).toFixed(2)}deg`);
+      });
+    });
+    stage.addEventListener('pointerleave', () => {
+      phone.style.setProperty('--rx', '0deg');
+      phone.style.setProperty('--ry', '0deg');
+    });
+  }
+</script>
+
