@@ -108,6 +108,36 @@ jobs:
       - name: Verify pinned Xcode
         if: steps.current.outputs.proceed == 'true'
         run: xcodebuild -version
+      # Most of the archive time is C/C++/Objective-C in native modules (Screens, Reanimated, SVG,
+      # Worklets, MMKV, Skia) that rebuild from source on every fresh runner. ccache keeps the
+      # compiled objects between runs; React Native's Podfile hook wires it in when USE_CCACHE=1.
+      - name: Install ccache
+        if: steps.current.outputs.proceed == 'true'
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ccache
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+      - name: Restore compiler cache
+        if: steps.current.outputs.proceed == 'true'
+        id: ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-
+            ccache-ios-
+      - name: Configure compiler cache
+        if: steps.current.outputs.proceed == 'true'
+        run: |
+          ccache --max-size=3G
+          ccache --zero-stats
+      - name: Restore CocoaPods download cache
+        if: steps.current.outputs.proceed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: cocoapods-
       - name: Generate the production Xcode project
         if: steps.current.outputs.proceed == 'true'
         working-directory: apps/mobile
@@ -116,6 +146,8 @@ jobs:
         if: steps.current.outputs.proceed == 'true'
         working-directory: apps/mobile
         run: bundle exec pod install --project-directory=ios
+        env:
+          USE_CCACHE: '1'
       - name: Archive, upload and wait for Apple processing
         if: steps.current.outputs.proceed == 'true'
         working-directory: apps/mobile
@@ -128,6 +160,16 @@ jobs:
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      - name: Compiler cache statistics
+        if: always() && steps.current.outputs.proceed == 'true'
+        run: ccache --show-stats || true
+      # Saved even when the upload fails, so the next attempt still starts warm.
+      - name: Save compiler cache
+        if: always() && steps.current.outputs.proceed == 'true' && steps.ccache.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
       - name: Remove temporary signing material
         if: always()
         shell: bash
