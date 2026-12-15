@@ -51,6 +51,12 @@ The product spec is `docs/BRIEF.md`; the approved prototype screenshots are in `
 
 ## Completed waves
 
+### 1.0.1 dependency update · 2026-12-15
+- Expo SDK 58.0 → 58.1 (`expo install --fix`, offline list): React Native 0.88.0 → 0.88.2, Screens 4.31, Safe Area 5.11, and every expo-* module to its 58.1 version.
+- In-range updates: RevenueCat 10.16, i18next 26.7, Zustand 5.1, Zod 4.6, Astro 7.5, Jest 30.5, jest-expo 58.0.16.
+- Left on purpose: Expo-pinned native modules (React 19.3.0, Reanimated, Gesture Handler, SVG, Worklets, Keyboard Controller) and major jumps (TypeScript 7, RevenueCat 12, React Native 0.89, i18next 27, victory-native 44, ESLint 10). Each needs its own pass.
+- App version 1.0.1. Typecheck, 160 unit tests, release guards, web export, website smoke and light/dark walkthroughs all pass.
+
 ### Launch website update · 2026-12-09
 - TallSoon is live on the App Store (https://apps.apple.com/us/app/tallsoon/id6824177611). The site now links to it everywhere: hero, header, final section, pricing page and the Safari Smart App Banner.
 - "Coming soon" wording replaced. Android is described as coming soon. Pricing shows US prices without "Proposed".
