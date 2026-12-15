@@ -111,17 +111,19 @@ jobs:
       # Most of the archive time is C/C++/Objective-C in native modules (Screens, Reanimated, SVG,
       # Worklets, MMKV, Skia) that rebuild from source on every fresh runner. ccache keeps the
       # compiled objects between runs; React Native's Podfile hook wires it in when USE_CCACHE=1.
+      # Xcode does not hand CCACHE_DIR to the compiler, so the cache lives in ccache's macOS
+      # default folder, which every process finds without being told.
       - name: Install ccache
         if: steps.current.outputs.proceed == 'true'
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ccache
-          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_DIR=$HOME/Library/Caches/ccache" >> "$GITHUB_ENV"
       - name: Restore compiler cache
         if: steps.current.outputs.proceed == 'true'
         id: ccache
         uses: actions/cache/restore@v4
         with:
-          path: ~/.ccache
+          path: ~/Library/Caches/ccache
           key: ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
           restore-keys: |
             ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-
@@ -162,13 +164,13 @@ jobs:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
       - name: Compiler cache statistics
         if: always() && steps.current.outputs.proceed == 'true'
-        run: ccache --show-stats || true
+        run: ccache --show-stats --verbose || true
       # Saved even when the upload fails, so the next attempt still starts warm.
       - name: Save compiler cache
         if: always() && steps.current.outputs.proceed == 'true' && steps.ccache.outcome == 'success'
         uses: actions/cache/save@v4
         with:
-          path: ~/.ccache
+          path: ~/Library/Caches/ccache
           key: ccache-ios-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
       - name: Remove temporary signing material
         if: always()

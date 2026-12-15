@@ -34,7 +34,7 @@ platform :ios do
       increment_build_number(xcodeproj: project, build_number: number)
       update_code_signing_settings(path: project, targets: ['TallSoon'], build_configurations: ['Release'], use_automatic_signing: false, team_id: TallSoonSigning::TEAM_ID, code_sign_identity: 'Apple Distribution', profile_uuid: profile.fetch('UUID'), bundle_identifier: TallSoonSigning::BUNDLE_ID)
       ipa = build_app(workspace: File.join(mobile, 'ios/TallSoon.xcworkspace'), scheme: 'TallSoon', configuration: 'Release', clean: true, export_method: 'app-store', export_team_id: TallSoonSigning::TEAM_ID, output_directory: File.join(mobile, 'build'), output_name: 'TallSoon.ipa', export_options: { signingStyle: 'manual', provisioningProfiles: { TallSoonSigning::BUNDLE_ID => profile.fetch('UUID') } })
-      upload_to_testflight(api_key: api_key, apple_id: ENV.fetch('ASC_APP_ID'), app_identifier: TallSoonSigning::BUNDLE_ID, ipa: ipa, skip_waiting_for_build_processing: false, wait_processing_timeout_duration: 1200, distribute_external: false, skip_submission: true, submit_beta_review: false)
+      upload_to_testflight(api_key: api_key, apple_id: ENV.fetch('ASC_APP_ID'), app_identifier: TallSoonSigning::BUNDLE_ID, ipa: ipa, skip_waiting_for_build_processing: false, wait_processing_timeout_duration: 2700, distribute_external: false, skip_submission: true, submit_beta_review: false)
       processed = Spaceship::ConnectAPI::Build.all(app_id: ENV.fetch('ASC_APP_ID'), version: version, build_number: number.to_s, platform: 'IOS')
       UI.user_error!('Apple returned an ambiguous build result') unless processed.length == 1
       TallSoonSigning.validate_build!(processed.first, app_id: ENV.fetch('ASC_APP_ID'), version: version, number: number)
