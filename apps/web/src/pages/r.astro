@@ -2,7 +2,7 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { copy } from '../lib/copy';
 ---
-<SiteLayout title={copy.shareTitle} description={copy.shareBody}>
+<SiteLayout title={copy.shareTitle} description={copy.shareBody} noindex>
   <section class="share-card" data-share-card>
     <p class="eyebrow">{copy.brand}</p>
     <h1>{copy.shareTitle}</h1>

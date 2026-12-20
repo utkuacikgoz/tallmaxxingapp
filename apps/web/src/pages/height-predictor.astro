@@ -3,10 +3,20 @@ import HeightCalculator from '../components/HeightCalculator.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { copy } from '../lib/copy';
 
-const webApplication = { '@context': 'https://schema.org', '@type': 'WebApplication', name: copy.brand, applicationCategory: 'HealthApplication', isAccessibleForFree: true };
+const webApplication = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: copy.predictorTitle,
+  url: 'https://tallsoon.pro/height-predictor',
+  applicationCategory: 'HealthApplication',
+  operatingSystem: 'Any device with a modern browser',
+  description: copy.predictorMetaDescription,
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
 const faqPage = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: copy.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 ---
-<SiteLayout title={copy.predictorTitle} description={copy.predictorIntro}>
+<SiteLayout title={copy.predictorMetaTitle} description={copy.predictorMetaDescription}>
   <Fragment slot="head"><script type="application/ld+json" set:html={JSON.stringify(webApplication)}></script><script type="application/ld+json" set:html={JSON.stringify(faqPage)}></script></Fragment>
   <header class="page-intro"><p class="eyebrow">{copy.heroEyebrow}</p><h1>{copy.predictorTitle}</h1><p>{copy.predictorIntro}</p></header>
   <HeightCalculator />

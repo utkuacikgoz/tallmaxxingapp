@@ -933,8 +933,8 @@ const en = {
   },
   web: {
     landing: {
-      pageTitle: 'TallSoon · How tall will they grow?',
-      description: 'A free height estimate. A clearer picture of your child’s growth. TallSoon is on the App Store for iPhone.',
+      pageTitle: 'Child Height Predictor & Growth Tracker · TallSoon',
+      description: 'How tall will your child be? Get a free adult height estimate from published growth methods, with an honest range. Track growth in the iPhone app.',
       navAbout: 'The app',
       navMethod: 'Our methods',
       navCalculator: 'Free calculator',
@@ -1016,6 +1016,8 @@ const en = {
     sectionBody: 'TallSoon compares established methods using your child’s age, height, sex at birth, and parent heights. Weight is optional and only enables one additional method.',
     predictorTitle: 'Free height predictor',
     predictorIntro: 'Enter a few measurements to see which methods apply. Your entries stay in this browser and are not sent to TallSoon.',
+    predictorMetaTitle: 'Child Height Predictor & Calculator · TallSoon',
+    predictorMetaDescription: 'How tall will your child be? Enter their age, height and both parents’ heights to estimate adult height with the Khamis–Roche and mid-parental methods.',
     calculatorTitle: 'Estimate adult height',
     sexLabel: 'Sex at birth',
     female: 'Female',

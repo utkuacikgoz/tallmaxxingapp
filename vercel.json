@@ -4,6 +4,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @tallsoon/web build",
   "outputDirectory": "apps/web/dist",
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/:path*",

@@ -10,8 +10,10 @@ import parent from '../assets/parent-height.png';
 import icon from '../assets/icon.png';
 import GrowthPlayground from '../components/GrowthPlayground.astro';
 import { APP_STORE_ID, APP_STORE_URL } from '../lib/links';
+import { getImage } from 'astro:assets';
 
 const c = copy.landing;
+const iconPng = await getImage({ src: icon, width: 512, height: 512, format: 'png' });
 const appScreens = [growth, today, family];
 const webApplication = {
   '@context': 'https://schema.org',
@@ -20,7 +22,7 @@ const webApplication = {
   url: 'https://tallsoon.pro/height-predictor',
   applicationCategory: 'HealthApplication',
   operatingSystem: 'Any device with a modern browser',
-  description: copy.predictorIntro,
+  description: copy.predictorMetaDescription,
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
@@ -32,6 +34,18 @@ const mobileApplication = {
   applicationCategory: 'HealthApplication',
   url: APP_STORE_URL,
   description: c.description,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@id': 'https://tallsoon.pro/#organization' },
+};
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': 'https://tallsoon.pro/#organization',
+  name: copy.brand,
+  url: 'https://tallsoon.pro',
+  logo: new URL(iconPng.src, 'https://tallsoon.pro').href,
+  email: c.footerEmail,
+  sameAs: [APP_STORE_URL],
 };
 const faqPage = {
   '@context': 'https://schema.org',
@@ -44,6 +58,7 @@ const faqPage = {
     <script type="application/ld+json" set:html={JSON.stringify(webApplication)}></script>
     <script type="application/ld+json" set:html={JSON.stringify(mobileApplication)}></script>
     <script type="application/ld+json" set:html={JSON.stringify(faqPage)}></script>
+    <script type="application/ld+json" set:html={JSON.stringify(organization)}></script>
     <meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} />
   </Fragment>
 

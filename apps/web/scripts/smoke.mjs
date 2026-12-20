@@ -63,7 +63,8 @@ try {
 
   await page.goto(`${origin}/`);
   const schemaTypes = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((node) => JSON.parse(node.textContent ?? '{}')['@type']));
-  assert.deepEqual(schemaTypes, ['WebApplication', 'MobileApplication', 'FAQPage']);
+  assert.deepEqual(schemaTypes, ['WebApplication', 'MobileApplication', 'FAQPage', 'Organization']);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://tallsoon.pro/');
   const storeLinks = await page.locator('a[data-store-link]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
   assert.ok(storeLinks.length >= 3 && storeLinks.every((href) => href === 'https://apps.apple.com/us/app/tallsoon/id6824177611'), 'App Store links should point at the TallSoon listing');
   assert.equal(await page.locator('#get-the-app h2').innerText(), 'Get TallSoon.');
@@ -103,6 +104,8 @@ try {
   assert.equal(overflow, false, 'the 320px layout should not overflow horizontally');
 
   await page.goto(`${origin}/height-predictor/`);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://tallsoon.pro/height-predictor', 'canonical URLs carry no trailing slash');
+  assert.equal(await page.locator('meta[name="robots"]').count(), 0, 'the calculator stays indexable');
   const fillMetricProfile = async () => {
     await page.locator('[name="heightUnit"]').selectOption('cm');
     await page.locator('[name="heightCm"]').fill('150');
@@ -154,6 +157,7 @@ try {
 
   await page.goto(`${origin}/r/?h=171-181&u=cm`);
   assert.equal(await page.locator('[data-share-range]').innerText(), '171–181 cm');
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex', 'shared result links stay out of search results');
   await page.goto(`${origin}/r/?h=%3Cscript%3Ealert(1)%3C%2Fscript%3E&u=cm`);
   assert.equal(await page.locator('[data-share-error]').isVisible(), true, 'invalid share parameters should show an error');
   assert.deepEqual(dialogs, [], 'share parameters must never execute as markup or script');
