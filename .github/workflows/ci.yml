@@ -37,7 +37,7 @@ jobs:
         run: node scripts/check-release-config.js
       - name: TestFlight release safety checks
         run: |
-          node --test scripts/ci/testflight.test.mjs
+          node --test scripts/ci/testflight.test.mjs scripts/ci/store-metadata.test.mjs
       - name: Testimonials consent gate
         run: node apps/mobile/scripts/check-testimonials.js
       - name: Web bundle smoke test (Metro resolves every route)

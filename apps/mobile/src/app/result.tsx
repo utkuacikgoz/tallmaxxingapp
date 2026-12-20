@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import * as StoreReview from 'expo-store-review';
 import { useEffect, useMemo, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ageYearsMonths, formatHeight, formatWeight } from '@tallsoon/engine';
 import { ageBandFor, habitsForDay, resolveCopy } from '@tallsoon/content';
@@ -15,6 +16,7 @@ import { methodValue, percentileOrdinal, plusMinus, pubertyKey } from '@/feature
 import { ResultHero } from '@/features/result/ResultHero';
 import { useT } from '@/i18n';
 import { analytics } from '@/services/analytics';
+import { shouldRequestReturnVisitReview } from '@/services/review-opportunity';
 import { useIsPro } from '@/services/entitlements';
 import { haptics } from '@/services/haptics';
 import { refreshReminders } from '@/features/app/lifecycle';
@@ -51,6 +53,23 @@ export default function ResultScreen() {
     if (!summary || revealed.current) return;
     revealed.current = true;
     analytics.track('result_shown', { methods_count: summary.predictions.length, variant });
+    const settings = useSettings.getState();
+    if (shouldRequestReturnVisitReview({ firstOpenedOn: settings.firstOpenedOn, today: todayIso(), reviewRequested: settings.reviewRequested, isFirstReveal: reveal })) {
+      void StoreReview.isAvailableAsync()
+        .catch(() => false)
+        .then((available) => {
+          if (!available) return;
+          settings.set({ reviewRequested: true });
+          // Let the screen settle before asking the OS.
+          setTimeout(() => {
+            if (AppState.currentState !== 'active') {
+              useSettings.getState().set({ reviewRequested: false });
+              return;
+            }
+            void StoreReview.requestReview().catch(() => undefined);
+          }, 2500);
+        });
+    }
     if (reveal) {
       haptics.success();
       // Variant B ("soft"): the paywall presents once per install after the confetti (brief §11.5).

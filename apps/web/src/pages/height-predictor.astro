@@ -2,6 +2,7 @@
 import HeightCalculator from '../components/HeightCalculator.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { copy } from '../lib/copy';
+import { APP_STORE_ID } from '../lib/links';
 
 const webApplication = {
   '@context': 'https://schema.org',
@@ -17,7 +18,7 @@ const webApplication = {
 const faqPage = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: copy.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 ---
 <SiteLayout title={copy.predictorMetaTitle} description={copy.predictorMetaDescription}>
-  <Fragment slot="head"><script type="application/ld+json" set:html={JSON.stringify(webApplication)}></script><script type="application/ld+json" set:html={JSON.stringify(faqPage)}></script></Fragment>
+  <Fragment slot="head"><script type="application/ld+json" set:html={JSON.stringify(webApplication)}></script><script type="application/ld+json" set:html={JSON.stringify(faqPage)}></script><meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} /></Fragment>
   <header class="page-intro"><p class="eyebrow">{copy.heroEyebrow}</p><h1>{copy.predictorTitle}</h1><p>{copy.predictorIntro}</p></header>
   <HeightCalculator />
   <section class="faq"><h2>{copy.faqTitle}</h2>{copy.faq.map(({ q, a }) => <details><summary>{q}</summary><p>{a}</p></details>)}</section>
