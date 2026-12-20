@@ -118,6 +118,9 @@ jobs:
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ccache
           echo "CCACHE_DIR=$HOME/Library/Caches/ccache" >> "$GITHUB_ENV"
+          # React Native's wrapper runs "$CCACHE_BINARY clang". Xcode keeps that value as a build
+          # setting and may not export it to the compiler, which silently falls back to plain clang.
+          echo "CCACHE_BINARY=$(command -v ccache)" >> "$GITHUB_ENV"
       - name: Restore compiler cache
         if: steps.current.outputs.proceed == 'true'
         id: ccache
@@ -150,6 +153,13 @@ jobs:
         run: bundle exec pod install --project-directory=ios
         env:
           USE_CCACHE: '1'
+      - name: Show the compiler Xcode will use
+        if: steps.current.outputs.proceed == 'true'
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -project Pods/Pods.xcodeproj -target RNScreens -configuration Release -showBuildSettings 2>/dev/null \
+            | grep -E '^ *(CC|CXX|REACT_NATIVE_PATH|CCACHE_BINARY|CLANG_ENABLE_EXPLICIT_MODULES|COMPILATION_CACHE_ENABLE_CACHING) = ' || true
+          ls -l ../../../node_modules/react-native/scripts/xcode/ccache-clang*.sh || true
       - name: Archive, upload and wait for Apple processing
         if: steps.current.outputs.proceed == 'true'
         working-directory: apps/mobile
@@ -164,7 +174,13 @@ jobs:
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
       - name: Compiler cache statistics
         if: always() && steps.current.outputs.proceed == 'true'
-        run: ccache --show-stats --verbose || true
+        run: |
+          ccache --show-stats --verbose || true
+          log="$HOME/Library/Logs/gym/TallSoon-TallSoon.log"
+          if [ -f "$log" ]; then
+            echo "Compile commands through ccache: $(grep -c 'ccache-clang' "$log" || true)"
+            grep -m 2 -E '^ +.*clang.* -c .*RNScreens' "$log" | cut -c1-400 || true
+          fi
       # Saved even when the upload fails, so the next attempt still starts warm.
       - name: Save compiler cache
         if: always() && steps.current.outputs.proceed == 'true' && steps.ccache.outcome == 'success'
