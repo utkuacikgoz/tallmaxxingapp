@@ -1,7 +1,8 @@
 name: App Store listing
 
-# Writes apps/mobile/fastlane/metadata to the next app version in App Store Connect.
-# Manual only. It never uploads a build, changes screenshots or submits for review.
+# Writes apps/mobile/fastlane/metadata and fastlane/screenshots to the next app version in
+# App Store Connect, replacing that version's screenshots. Manual only. It never uploads a build
+# or submits for review.
 on:
   workflow_dispatch:
 

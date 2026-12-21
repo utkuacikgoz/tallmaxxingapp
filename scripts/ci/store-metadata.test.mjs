@@ -28,3 +28,15 @@ test('listing never promises a free trial', () => {
     assert.doesNotMatch(read(file), /\btrial\b/i, `${file} mentions a trial`);
   }
 });
+
+test('screenshots are 6.9-inch iPhone PNGs, 3 to 10 of them', async () => {
+  const { readdirSync } = await import('node:fs');
+  const shots = new URL('../../apps/mobile/fastlane/screenshots/en-US/', import.meta.url);
+  const files = readdirSync(shots).filter((name) => name.endsWith('.png')).sort();
+  assert.ok(files.length >= 3 && files.length <= 10, `${files.length} screenshots`);
+  for (const name of files) {
+    const header = readFileSync(new URL(name, shots));
+    assert.equal(header.toString('ascii', 12, 16), 'IHDR', `${name} is not a PNG`);
+    assert.deepEqual([header.readUInt32BE(16), header.readUInt32BE(20)], [1320, 2868], `${name} must be 1320 x 2868`);
+  }
+});

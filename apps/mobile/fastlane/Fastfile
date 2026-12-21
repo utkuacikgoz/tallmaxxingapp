@@ -53,15 +53,15 @@ platform :ios do
     end
   end
 
-  desc 'Write the App Store listing text to the next version in App Store Connect. Never submits for review.'
+  desc 'Write the App Store listing text and screenshots to the next version in App Store Connect. Never submits for review.'
   lane :metadata do
     mobile = File.expand_path('..', __dir__)
     version = JSON.parse(File.read(File.join(mobile, 'package.json'))).fetch('version')
     api_key = app_store_connect_api_key(key_id: ENV.fetch('ASC_KEY_ID'), issuer_id: ENV.fetch('ASC_ISSUER_ID'), key_content: ENV.fetch('ASC_KEY_P8'), duration: 1200, in_house: false)
     begin
-      deliver(api_key: api_key, app_identifier: TallSoonSigning::BUNDLE_ID, platform: 'ios', app_version: version, metadata_path: File.join(__dir__, 'metadata'), skip_binary_upload: true, skip_screenshots: true, skip_app_version_update: false, submit_for_review: false, automatic_release: false, run_precheck_before_submit: false, force: true)
+      deliver(api_key: api_key, app_identifier: TallSoonSigning::BUNDLE_ID, platform: 'ios', app_version: version, metadata_path: File.join(__dir__, 'metadata'), skip_binary_upload: true, skip_screenshots: false, screenshots_path: File.join(__dir__, 'screenshots'), overwrite_screenshots: true, skip_app_version_update: false, submit_for_review: false, automatic_release: false, run_precheck_before_submit: false, force: true)
       File.open(ENV.fetch('GITHUB_STEP_SUMMARY'), 'a') do |file|
-        file.puts("Listing text saved to TallSoon #{version} in App Store Connect. Nothing was submitted for review.")
+        file.puts("Listing text and screenshots saved to TallSoon #{version} in App Store Connect. Nothing was submitted for review.")
       end
     ensure
       FileUtils.rm_rf(File.expand_path('~/.appstoreconnect/private_keys'))
