@@ -40,3 +40,12 @@ test('screenshots are 6.9-inch iPhone PNGs, 3 to 10 of them', async () => {
     assert.deepEqual([header.readUInt32BE(16), header.readUInt32BE(20)], [1320, 2868], `${name} must be 1320 x 2868`);
   }
 });
+
+test('the listing lane hands deliver absolute paths', () => {
+  // Fastfile code runs in fastlane/ but actions run from its parent, so a relative
+  // __dir__ path makes deliver find no text or screenshots and still report success.
+  const fastfile = readFileSync(new URL('../../apps/mobile/fastlane/Fastfile', import.meta.url), 'utf8');
+  const lane = fastfile.slice(fastfile.indexOf('lane :metadata'));
+  assert.match(lane, /File\.expand_path\(__dir__\)/);
+  assert.doesNotMatch(lane, /(metadata|screenshots)_path: File\.join\(__dir__/);
+});

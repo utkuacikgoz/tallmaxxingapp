@@ -55,11 +55,18 @@ platform :ios do
 
   desc 'Write the App Store listing text and screenshots to the next version in App Store Connect. Never submits for review.'
   lane :metadata do
-    mobile = File.expand_path('..', __dir__)
+    # Fastfile code runs inside fastlane/, but actions run from its parent, so a relative
+    # path here would point deliver at folders that don't exist. Resolve everything first.
+    fastlane_dir = File.expand_path(__dir__)
+    mobile = File.expand_path('..', fastlane_dir)
     version = JSON.parse(File.read(File.join(mobile, 'package.json'))).fetch('version')
+    metadata_path = File.join(fastlane_dir, 'metadata')
+    screenshots_path = File.join(fastlane_dir, 'screenshots')
+    UI.user_error!("No listing text in #{metadata_path}") if Dir.glob(File.join(metadata_path, 'en-US', '*.txt')).empty?
+    UI.user_error!("No screenshots in #{screenshots_path}") if Dir.glob(File.join(screenshots_path, 'en-US', '*.png')).empty?
     api_key = app_store_connect_api_key(key_id: ENV.fetch('ASC_KEY_ID'), issuer_id: ENV.fetch('ASC_ISSUER_ID'), key_content: ENV.fetch('ASC_KEY_P8'), duration: 1200, in_house: false)
     begin
-      deliver(api_key: api_key, app_identifier: TallSoonSigning::BUNDLE_ID, platform: 'ios', app_version: version, metadata_path: File.join(__dir__, 'metadata'), skip_binary_upload: true, skip_screenshots: false, screenshots_path: File.join(__dir__, 'screenshots'), overwrite_screenshots: true, skip_app_version_update: false, submit_for_review: false, automatic_release: false, run_precheck_before_submit: false, force: true)
+      deliver(api_key: api_key, app_identifier: TallSoonSigning::BUNDLE_ID, platform: 'ios', app_version: version, metadata_path: metadata_path, skip_binary_upload: true, skip_screenshots: false, screenshots_path: screenshots_path, overwrite_screenshots: true, skip_app_version_update: false, submit_for_review: false, automatic_release: false, run_precheck_before_submit: false, force: true)
       File.open(ENV.fetch('GITHUB_STEP_SUMMARY'), 'a') do |file|
         file.puts("Listing text and screenshots saved to TallSoon #{version} in App Store Connect. Nothing was submitted for review.")
       end
