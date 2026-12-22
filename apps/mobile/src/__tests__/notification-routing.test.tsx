@@ -19,7 +19,7 @@ jest.mock('@/db/repo', () => ({ childrenRepo: { list: jest.fn(async () => [{ id:
 jest.mock('@/state/settings', () => ({ useSettings: { getState: () => ({ hasCompletedOnboarding: true }) } }));
 
 function response(id: string, url?: string): Notifications.NotificationResponse {
-  return { actionIdentifier: 'default', notification: { date: 123, request: { identifier: id, trigger: null, content: { title: null, subtitle: null, body: null, sound: null, categoryIdentifier: null, threadIdentifier: null, data: { url } } } } };
+  return { actionIdentifier: 'default', notification: { date: 123, request: { identifier: id, trigger: null, content: { title: null, subtitle: null, body: null, sound: null, categoryIdentifier: null, threadIdentifier: null, image: null, data: { url } } } } };
 }
 beforeEach(() => {
   jest.mocked(Notifications.getLastNotificationResponse).mockReturnValue(null);
