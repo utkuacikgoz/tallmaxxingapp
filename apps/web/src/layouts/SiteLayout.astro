@@ -95,9 +95,7 @@ const touchIcon = await getImage({ src: icon, width: 180, height: 180, format: '
     <!-- Page views only. Query strings are stripped so shared result links (/r?h=…) never send ranges. -->
     {analyticsEnabled && (
       <>
-        <script is:inline>
-          window.webAnalyticsBeforeSend = (event) => ({ ...event, url: event.url.split(/[?#]/)[0] });
-        </script>
+        <script is:inline src="/analytics-before-send.js"></script>
         <Analytics />
       </>
     )}

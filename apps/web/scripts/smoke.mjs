@@ -53,6 +53,10 @@ try {
     const response = await page.goto(`${origin}${route}`);
     routeStatuses[route] = response?.status() ?? 0;
     assert.equal(routeStatuses[route], 200, `${route} should return HTTP 200`);
+    // A strict policy: hashed scripts only, no inline script allowance. Violations surface as console errors.
+    const csp = await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content');
+    assert.match(csp ?? '', /script-src 'self' 'sha256-/, `${route} should ship a hashed script-src policy`);
+    assert.doesNotMatch(csp ?? '', /script-src[^;]*'unsafe-inline'/, `${route} must not allow inline scripts`);
   }
 
   await page.goto(`${origin}/privacy/`);
