@@ -5,6 +5,7 @@ import { ageInYears } from '@tallsoon/engine';
 import { ageBandFor, habitsForDay, resolveCopy, routines } from '@tallsoon/content';
 
 import { todayIso, useActiveChild } from '@/features/child/useChild';
+import { useProGate } from '@/features/paywall/useProGate';
 import { setHabit, useHabits } from '@/features/plan/useHabits';
 import { useT } from '@/i18n';
 import { openUrl } from '@/services/links';
@@ -17,7 +18,7 @@ import { SheetHeader, SheetScroll } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 
 /** Follow-along routine: fitness and posture, never "stretch to get taller" (brief §12.2). */
-export default function RoutineSheet() {
+function RoutineSheetContent() {
   const t = useT();
   const { c } = useTheme();
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -94,3 +95,8 @@ const styles = StyleSheet.create({
   num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   source: { paddingHorizontal: space.margin * 2, marginTop: 14 },
 });
+
+/** Pro only: routines are listed for Pro users, and this covers a direct tallsoon:// link. */
+export default function RoutineSheet() {
+  return useProGate('plan', 'routine') ? <RoutineSheetContent /> : null;
+}

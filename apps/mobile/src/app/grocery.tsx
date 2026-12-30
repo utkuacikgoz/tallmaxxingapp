@@ -6,6 +6,7 @@ import { ageInYears, weekKey } from '@tallsoon/engine';
 import { ageBandFor, groceryList, mealsForWeek } from '@tallsoon/content';
 
 import { todayIso, useActiveChild } from '@/features/child/useChild';
+import { useProGate } from '@/features/paywall/useProGate';
 import { useT } from '@/i18n';
 import { formatDayMonth } from '@/lib/time';
 import { useSettings } from '@/state/settings';
@@ -15,7 +16,7 @@ import { Row, Section } from '@/ui/List';
 import { Text } from '@/ui/Text';
 
 /** Weekly grocery list grouped by aisle, from the week's meal ideas (brief §2 P13). */
-export default function GroceryScreen() {
+function GroceryScreenContent() {
   const t = useT();
   const { c } = useTheme();
   const child = useActiveChild();
@@ -83,3 +84,8 @@ const styles = StyleSheet.create({
   nav: { minWidth: minTouch, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
   sub: { paddingHorizontal: space.margin * 2, marginTop: 8 },
 });
+
+/** Pro only: the button is gated, and this covers a direct tallsoon:// link. */
+export default function GroceryScreen() {
+  return useProGate('plan', 'grocery') ? <GroceryScreenContent /> : null;
+}

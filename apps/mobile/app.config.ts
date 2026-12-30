@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: IS_DEV ? `${APP_NAME} Dev` : IS_PREVIEW ? `${APP_NAME} Preview` : APP_NAME,
     slug: 'tallsoon',
     scheme: 'tallsoon',
-    version: '1.0.2',
+    version: '1.0.3',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',

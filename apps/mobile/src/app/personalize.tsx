@@ -6,6 +6,7 @@ import { childrenRepo } from '@/db/repo';
 import { refreshReminders } from '@/features/app/lifecycle';
 import { todayIso, useActiveChild } from '@/features/child/useChild';
 import { defaultBedtime } from '@/features/plan/vars';
+import { useProGate } from '@/features/paywall/useProGate';
 import { useT } from '@/i18n';
 import { formatClock } from '@/lib/time';
 import { haptics } from '@/services/haptics';
@@ -18,7 +19,7 @@ const BEDTIMES = ['19:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30',
 const MORNINGS = ['06:30', '07:00', '07:30', '08:00'];
 
 /** "Personalize your plan": changes the plan, never the prediction (brief §11.3). */
-export default function PersonalizeScreen() {
+function PersonalizeScreenContent() {
   const t = useT();
   const child = useActiveChild();
   const reminders = useSettings((s) => s.reminders);
@@ -73,4 +74,9 @@ export default function PersonalizeScreen() {
       </Text>
     </ScrollView>
   );
+}
+
+/** Pro only: the button is gated, and this covers a direct tallsoon:// link. */
+export default function PersonalizeScreen() {
+  return useProGate('plan', 'personalize') ? <PersonalizeScreenContent /> : null;
 }

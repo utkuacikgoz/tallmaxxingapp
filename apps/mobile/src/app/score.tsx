@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { todayIso, useActiveChild } from '@/features/child/useChild';
 import { useHabits } from '@/features/plan/useHabits';
+import { useProGate } from '@/features/paywall/useProGate';
 import { useT } from '@/i18n';
 import { analytics } from '@/services/analytics';
 import { radius, roundedFamily, space, useTheme } from '@/theme';
@@ -12,7 +13,7 @@ import { SheetHeader, SheetScroll } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 
 /** Growth Habits Score: habits only, never a height claim (brief §12.3). */
-export default function ScoreSheet() {
+function ScoreSheetContent() {
   const t = useT();
   const { c } = useTheme();
   const child = useActiveChild();
@@ -72,3 +73,8 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
 });
+
+/** Pro only: the button is gated, and this covers a direct tallsoon:// link. */
+export default function ScoreSheet() {
+  return useProGate('plan', 'score') ? <ScoreSheetContent /> : null;
+}

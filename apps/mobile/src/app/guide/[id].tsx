@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { measureGuide, pubertyGuide } from '@tallsoon/content';
 
+import { useProGate } from '@/features/paywall/useProGate';
 import { useT } from '@/i18n';
 import { openUrl } from '@/services/links';
 import { space } from '@/theme';
@@ -11,8 +12,14 @@ import { Text } from '@/ui/Text';
 
 /** Static, sourced guides. No self-staging, no photos (brief §2 P4). */
 export default function GuideScreen() {
-  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
+  // The measuring guide is free; the puberty guide is Pro, including through a tallsoon:// link.
+  const allowed = useProGate('spurt', 'puberty_guide', id !== 'measure');
+  return allowed ? <GuideContent id={id} /> : null;
+}
+
+function GuideContent({ id }: { id: string | undefined }) {
+  const t = useT();
   const guide = id === 'measure' ? measureGuide : pubertyGuide;
   return (
     <>

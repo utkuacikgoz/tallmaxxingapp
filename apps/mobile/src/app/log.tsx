@@ -1,5 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Platform, StyleSheet, TextInput, View } from 'react-native';
@@ -11,10 +11,12 @@ import type { Measurement } from '@/db/schema';
 import { refreshReminders } from '@/features/app/lifecycle';
 import { summarize, useActiveChild, useMeasurements } from '@/features/child/useChild';
 import { useMeasure, useMeasureCopy } from '@/features/onboarding/measure';
+import { useProGate } from '@/features/paywall/useProGate';
 import { FieldMessage } from '@/features/onboarding/StepScreen';
 import { useT } from '@/i18n';
 import { formatShortDate } from '@/lib/time';
 import { analytics } from '@/services/analytics';
+import { useEntitlementStore } from '@/services/entitlements';
 import { haptics } from '@/services/haptics';
 import { shouldRequestMeasurementReview } from '@/services/review-opportunity';
 import { useSettings } from '@/state/settings';
@@ -31,13 +33,26 @@ type DateChoice = '0' | '3' | '6' | '12' | 'other';
 
 /** Log in ≤ 3 taps: date, height, Add (brief §3.4). Also edits a row, or replaces the free user's single row. */
 export default function LogSheet() {
+  const status = useEntitlementStore((s) => s.status);
+  const ready = useEntitlementStore((s) => s.ready);
+  // A tallsoon:// link can open this sheet directly. Lapsed subscribers keep read-only history, so
+  // they get the paywall; free users can only update their single measurement. Wait for RevenueCat
+  // before treating anyone as free, so a stale hint never replaces a subscriber's history.
+  const onboarded = useSettings((s) => s.hasCompletedOnboarding);
+  const showsPaywall = !useProGate('measure', 'log_link', !status.isPro && status.hadPro);
+  if (!onboarded) return <Redirect href="/" />;
+  if (showsPaywall || (!status.isPro && !ready)) return null;
+  return <LogSheetContent singleRow={!status.isPro} />;
+}
+
+function LogSheetContent({ singleRow }: { singleRow: boolean }) {
   const t = useT();
   const { c } = useTheme();
   const params = useLocalSearchParams<{ id?: string; replace?: string }>();
   const child = useActiveChild();
   const ms = useMeasurements(child?.id);
-  const editing: Measurement | undefined = ms.find((m) => m.id === params.id);
-  const replaceMode = params.replace === '1';
+  const editing: Measurement | undefined = singleRow ? undefined : ms.find((m) => m.id === params.id);
+  const replaceMode = singleRow || params.replace === '1';
   const heightUnit = useSettings((s) => s.heightUnit);
   const weightUnit = useSettings((s) => s.weightUnit);
   const today = toIsoDate(new Date());
