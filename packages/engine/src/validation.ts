@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+// Zod otherwise probes for eval support with Function(''). The website's CSP forbids eval and Hermes
+// has none, so the probe only produced a CSP violation; the schemas here are small either way.
+z.config({ jitless: true });
+
 /** Hard ranges (brief §13.4). Values outside block Continue. */
 export const RANGES = {
   ageYears: { min: 2, max: 22 },
